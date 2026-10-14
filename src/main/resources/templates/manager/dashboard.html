@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manager Dashboard - LeaveFlow</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link th:href="@{/css/styles.css}" rel="stylesheet">
 </head>
 <body>
@@ -19,95 +18,109 @@
         <div th:replace="~{fragments/alerts :: alerts}"></div>
 
         <!-- Manager Header -->
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-4 gap-2">
             <div>
-                <h2 class="fw-bold mb-1">Manager Dashboard</h2>
-                <p class="text-muted mb-0">
-                    Welcome back, <strong th:text="${user != null ? user.fullName : #authentication.name}">Alex Vance</strong>. Review and process pending employee leave requests.
+                <h1 class="page-title">Manager Dashboard</h1>
+                <p class="page-subtitle">
+                    Review and action pending leave requests across your team.
                 </p>
             </div>
-            <div class="d-flex align-items-center gap-2">
-                <span class="badge bg-warning text-dark px-3 py-2 fs-6">
-                    <i class="bi bi-hourglass-split me-1"></i>
-                    <span th:text="${#lists.size(pendingRequests) + ' Pending Requests'}">2 Pending Requests</span>
+            <div>
+                <span class="counter-badge"
+                      th:text="${#lists.size(pendingRequests) + ' Pending Approval'}">
+                    0 Pending Approval
                 </span>
             </div>
         </div>
 
-        <!-- Pending Requests Card -->
-        <div class="card shadow-sm">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <h5 class="fw-bold mb-0">Pending Leave Requests Awaiting Review</h5>
-                <span class="text-muted small">Action Required</span>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th class="ps-3">Req ID</th>
-                                <th>Employee</th>
-                                <th>Leave Type</th>
-                                <th>Dates Span</th>
-                                <th>Duration</th>
-                                <th>Current Balance</th>
-                                <th>Reason</th>
-                                <th>Submitted At</th>
-                                <th class="text-end pe-3">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <!-- Empty State -->
-                            <tr th:if="${#lists.isEmpty(pendingRequests)}">
-                                <td colspan="9" class="text-center py-5 text-muted">
-                                    <i class="bi bi-check2-all display-4 d-block mb-3 text-success"></i>
-                                    <h5>All caught up!</h5>
-                                    <p class="small mb-0">There are currently no pending leave requests awaiting approval.</p>
-                                </td>
-                            </tr>
-
-                            <!-- Pending Rows -->
-                            <tr th:each="req : ${pendingRequests}">
-                                <td class="ps-3 fw-bold text-secondary" th:text="'#' + ${req.id}">#1</td>
-                                <td>
-                                    <div class="fw-bold text-dark" th:text="${req.employee.fullName}">Sarah Connor</div>
-                                    <div class="small text-muted" th:text="${req.employee.email}">employee@leaveflow.com</div>
-                                </td>
-                                <td>
-                                    <span class="fw-semibold" th:text="${req.leaveType.displayName}">Casual Leave</span>
-                                </td>
-                                <td>
-                                    <span th:text="${req.startDate}">2026-10-25</span>
-                                    <span class="text-muted">&rarr;</span>
-                                    <span th:text="${req.endDate}">2026-10-26</span>
-                                </td>
-                                <td>
-                                    <span class="badge bg-light text-dark border"
-                                          th:text="${req.daysRequested + (req.daysRequested == 1 ? ' day' : ' days')}">2 days</span>
-                                </td>
-                                <td>
-                                    <span th:with="rem=${remainingBalances.get(req.id)}"
-                                          class="badge"
-                                          th:classappend="${rem >= req.daysRequested ? 'bg-success-subtle text-success border border-success' : 'bg-danger-subtle text-danger border border-danger'}"
-                                          th:title="${rem >= req.daysRequested ? 'Sufficient balance available' : 'Warning: Insufficient remaining balance!'}">
-                                        <i class="bi" th:classappend="${rem >= req.daysRequested ? 'bi-check-circle' : 'bi-exclamation-triangle'}"></i>
-                                        <span th:text="${rem + ' days avail.'}">5 days avail.</span>
-                                    </span>
-                                </td>
-                                <td style="max-width: 250px;">
-                                    <span class="text-truncate d-inline-block small text-muted" style="max-width: 240px;"
-                                          th:text="${req.reason}">Attending personal administrative work</span>
-                                </td>
-                                <td class="text-muted small" th:text="${#temporals.format(req.createdAt, 'dd MMM yyyy HH:mm')}">14 Oct 2026</td>
-                                <td class="text-end pe-3">
-                                    <a th:href="@{'/manager/requests/' + ${req.id} + '/review'}" class="btn btn-primary btn-sm px-3">
-                                        <i class="bi bi-pencil-square me-1"></i> Review
-                                    </a>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+        <!-- Pending Requests Table Section -->
+        <div class="app-table-wrapper">
+            <div class="content-card-header">
+                <div>
+                    <h2 class="h5 mb-0 fw-bold">Pending Review Queue</h2>
                 </div>
+                <div class="text-muted small">
+                    Requires action
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="app-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 80px;">ID</th>
+                            <th>Employee</th>
+                            <th>Leave Type</th>
+                            <th>Dates</th>
+                            <th>Days</th>
+                            <th>Available Balance</th>
+                            <th>Reason</th>
+                            <th>Submitted</th>
+                            <th style="text-align: right; width: 100px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Empty State -->
+                        <tr th:if="${#lists.isEmpty(pendingRequests)}">
+                            <td colspan="9" class="p-0">
+                                <div class="empty-state">
+                                    <div class="empty-state-title">No pending requests</div>
+                                    <div class="empty-state-text">
+                                        All team leave requests have been reviewed and processed.
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <!-- Pending Rows -->
+                        <tr th:each="req : ${pendingRequests}">
+                            <td class="text-muted fw-semibold" th:text="'#' + ${req.id}">#1</td>
+                            <td>
+                                <div class="fw-semibold text-dark" th:text="${req.employee.fullName}">Sarah Connor</div>
+                                <div class="text-muted" style="font-size: 0.75rem;" th:text="${req.employee.email}">employee@leaveflow.com</div>
+                            </td>
+                            <td>
+                                <span class="fw-medium text-dark" th:text="${req.leaveType.displayName}">Annual Leave</span>
+                            </td>
+                            <td class="text-nowrap">
+                                <span th:text="${req.startDate}">2026-10-25</span>
+                                <span class="text-muted mx-1">&rarr;</span>
+                                <span th:text="${req.endDate}">2026-10-26</span>
+                            </td>
+                            <td>
+                                <span class="fw-semibold text-dark"
+                                      th:text="${req.daysRequested + (req.daysRequested == 1 ? ' day' : ' days')}">2 days</span>
+                            </td>
+                            <td>
+                                <span th:with="rem=${remainingBalances.get(req.id)}">
+                                    <span th:if="${rem >= req.daysRequested}"
+                                          class="text-success small fw-medium"
+                                          th:text="${rem + ' days avail.'}">
+                                        18 days avail.
+                                    </span>
+                                    <span th:if="${rem < req.daysRequested}"
+                                          class="text-danger small fw-semibold"
+                                          title="Requested duration exceeds remaining balance"
+                                          th:text="${rem + ' days (insufficient)'}">
+                                        0 days (insufficient)
+                                    </span>
+                                </span>
+                            </td>
+                            <td style="max-width: 260px;">
+                                <span class="text-truncate d-inline-block text-muted small" style="max-width: 250px;"
+                                      th:text="${req.reason}">Personal administrative leave</span>
+                            </td>
+                            <td class="text-muted text-nowrap small"
+                                th:text="${#temporals.format(req.createdAt, 'dd MMM yyyy, HH:mm')}">14 Oct 2026, 10:30</td>
+                            <td style="text-align: right;">
+                                <a th:href="@{'/manager/requests/' + ${req.id} + '/review'}"
+                                   class="btn btn-primary btn-sm">
+                                    Review
+                                </a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </div>
 

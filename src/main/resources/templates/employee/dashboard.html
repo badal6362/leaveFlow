@@ -4,9 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Employee Dashboard - LeaveFlow</title>
+    <title>My Dashboard - LeaveFlow</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link th:href="@{/css/styles.css}" rel="stylesheet">
 </head>
 <body>
@@ -14,122 +13,127 @@
 <div th:replace="~{fragments/navbar :: navbar}"></div>
 
 <main class="py-4">
-    <div class="container-fluid px-lg-4">
+    <div class="container-fluid px-3 px-md-4">
 
         <!-- Alerts -->
         <div th:replace="~{fragments/alerts :: alerts}"></div>
 
-        <!-- Dashboard Header -->
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+        <!-- Page Introduction -->
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-4 gap-3">
             <div>
-                <h2 class="fw-bold mb-1">Employee Dashboard</h2>
-                <p class="text-muted mb-0">
-                    Welcome back, <strong th:text="${user != null ? user.fullName : #authentication.name}">Sarah Connor</strong>. Review your leave balances and request history.
+                <h1 class="page-title">My dashboard</h1>
+                <p class="page-subtitle">
+                    Welcome back, <span th:text="${user != null ? user.fullName : #authentication.name}">Employee</span>. View your current leave allowances and recent requests.
                 </p>
             </div>
             <div>
-                <a th:href="@{/leave-requests/new}" class="btn btn-primary d-inline-flex align-items-center gap-2">
-                    <i class="bi bi-plus-circle"></i>
-                    <span>Apply for Leave</span>
+                <a th:href="@{/leave-requests/new}" class="btn btn-primary">
+                    Apply for leave
                 </a>
             </div>
         </div>
 
-        <!-- Leave Balance Cards -->
-        <h5 class="fw-bold mb-3 text-secondary text-uppercase small" style="letter-spacing: 0.05em;">Your Leave Balances</h5>
-        <div class="row g-3 mb-5">
-            <div th:each="b : ${balances}" class="col-12 col-sm-6 col-xl-3">
-                <div class="card h-100 card-stat p-3"
-                     th:classappend="${#strings.toLowerCase(b.leaveType.name())}">
-                    <div class="d-flex justify-content-between align-items-start mb-2">
-                        <span class="fw-bold text-dark" th:text="${b.displayName}">Annual Leave</span>
-                        <span class="badge bg-light text-secondary border" th:text="${b.leaveType}">ANNUAL</span>
+        <!-- Leave Balance Panels -->
+        <div class="mb-4">
+            <h2 class="h5 mb-3 text-secondary fw-semibold">Leave balances</h2>
+            <div class="row g-3">
+                <div th:each="b : ${balances}" class="col-12 col-sm-6 col-lg-3">
+                    <div class="balance-card">
+                        <div>
+                            <div class="balance-card-type" th:text="${b.displayName}">Annual Leave</div>
+                            <div class="balance-card-number">
+                                <span th:text="${b.remainingDays}">0</span>
+                                <span class="balance-card-unit">days left</span>
+                            </div>
+                        </div>
+                        <div class="balance-card-breakdown">
+                            <span>Allocated: <strong th:text="${b.allocatedDays}">0</strong></span>
+                            <span>Used: <strong th:text="${b.usedDays}">0</strong></span>
+                        </div>
                     </div>
-                    <div class="d-flex align-items-baseline gap-2 mb-2">
-                        <span class="display-6 fw-bold text-dark" th:text="${b.remainingDays}">18</span>
-                        <span class="text-muted small">days remaining</span>
-                    </div>
-                    <div class="d-flex justify-content-between text-muted small mb-1">
-                        <span>Used: <strong th:text="${b.usedDays}">2</strong> days</span>
-                        <span>Total: <strong th:text="${b.allocatedDays}">20</strong> days</span>
-                    </div>
-                    <div class="progress" style="height: 6px;">
-                        <div class="progress-bar" role="progressbar"
-                             th:style="'width: ' + ${b.usagePercentage} + '%;'"
-                             th:aria-valuenow="${b.usagePercentage}" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+
+                <!-- Empty Balances Fallback -->
+                <div th:if="${#lists.isEmpty(balances)}" class="col-12">
+                    <div class="content-card p-4 text-center text-muted">
+                        No active leave balances assigned.
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Leave Request History Table -->
-        <div class="card shadow-sm">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <h5 class="fw-bold mb-0">My Leave Request History</h5>
-                <span class="badge bg-light text-dark border" th:text="${#lists.size(requests) + ' requests'}">3 requests</span>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th class="ps-3">Req ID</th>
-                                <th>Leave Type</th>
-                                <th>Date Range</th>
-                                <th>Duration</th>
-                                <th>Status</th>
-                                <th>Manager Comment</th>
-                                <th>Submitted On</th>
-                                <th class="text-end pe-3">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <!-- Empty State -->
-                            <tr th:if="${#lists.isEmpty(requests)}">
-                                <td colspan="8" class="text-center py-5 text-muted">
-                                    <i class="bi bi-calendar-x display-4 d-block mb-3 text-secondary"></i>
-                                    <h6>No leave requests submitted yet.</h6>
-                                    <p class="small mb-3">When you apply for time off, your requests and approval statuses will appear here.</p>
-                                    <a th:href="@{/leave-requests/new}" class="btn btn-outline-primary btn-sm">
-                                        Apply for Leave Now
-                                    </a>
-                                </td>
-                            </tr>
-
-                            <!-- Request Rows -->
-                            <tr th:each="req : ${requests}">
-                                <td class="ps-3 fw-bold text-secondary" th:text="'#' + ${req.id}">#1</td>
-                                <td>
-                                    <span class="fw-semibold" th:text="${req.leaveType.displayName}">Annual Leave</span>
-                                </td>
-                                <td>
-                                    <span th:text="${req.startDate}">2026-10-20</span>
-                                    <span class="text-muted">&rarr;</span>
-                                    <span th:text="${req.endDate}">2026-10-22</span>
-                                </td>
-                                <td>
-                                    <span class="badge bg-light text-dark border"
-                                          th:text="${req.daysRequested + (req.daysRequested == 1 ? ' day' : ' days')}">3 days</span>
-                                </td>
-                                <td>
-                                    <span class="badge badge-status"
-                                          th:classappend="'badge-' + ${#strings.toLowerCase(req.status.name())}"
-                                          th:text="${req.status.displayName}">Approved</span>
-                                </td>
-                                <td style="max-width: 250px;">
-                                    <span class="text-muted small text-truncate d-inline-block" style="max-width: 240px;"
-                                          th:text="${req.managerComment != null ? req.managerComment : '&mdash;'}">Approved</span>
-                                </td>
-                                <td class="text-muted small" th:text="${#temporals.format(req.createdAt, 'dd MMM yyyy HH:mm')}">14 Oct 2026</td>
-                                <td class="text-end pe-3">
-                                    <a th:href="@{'/leave-requests/' + ${req.id}}" class="btn btn-outline-secondary btn-sm">
-                                        <i class="bi bi-eye"></i> View
-                                    </a>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+        <!-- Request History Table -->
+        <div class="content-card">
+            <div class="content-card-header">
+                <div>
+                    <h2 class="h5 mb-0">Request history</h2>
                 </div>
+                <div class="text-muted small">
+                    <span th:text="${#lists.size(requests)}">0</span> total requests
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="app-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 80px;">ID</th>
+                            <th>Leave type</th>
+                            <th>Dates</th>
+                            <th>Duration</th>
+                            <th>Status</th>
+                            <th>Manager comment</th>
+                            <th>Submitted</th>
+                            <th style="text-align: right; width: 100px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Empty State -->
+                        <tr th:if="${#lists.isEmpty(requests)}">
+                            <td colspan="8" class="empty-state">
+                                <div class="empty-state-title">No leave requests yet</div>
+                                <div class="empty-state-text">
+                                    When you submit time-off requests, their review status and manager responses will be tracked here.
+                                </div>
+                                <a th:href="@{/leave-requests/new}" class="btn btn-secondary btn-sm">
+                                    Submit your first request
+                                </a>
+                            </td>
+                        </tr>
+
+                        <!-- Rows -->
+                        <tr th:each="req : ${requests}">
+                            <td class="text-muted" th:text="'#' + ${req.id}">#1</td>
+                            <td>
+                                <span class="fw-semibold text-dark" th:text="${req.leaveType.displayName}">Annual Leave</span>
+                            </td>
+                            <td>
+                                <span th:text="${req.startDate}">2026-10-20</span>
+                                <span class="text-muted">&ndash;</span>
+                                <span th:text="${req.endDate}">2026-10-22</span>
+                            </td>
+                            <td>
+                                <span th:text="${req.daysRequested + (req.daysRequested == 1 ? ' day' : ' days')}">3 days</span>
+                            </td>
+                            <td>
+                                <span class="status-tag"
+                                      th:classappend="${#strings.toLowerCase(req.status.name())}"
+                                      th:text="${req.status.displayName}">Pending</span>
+                            </td>
+                            <td style="max-width: 260px;">
+                                <span class="text-truncate d-block text-muted small"
+                                      th:text="${req.managerComment != null && !req.managerComment.isBlank() ? req.managerComment : '&mdash;'}">&mdash;</span>
+                            </td>
+                            <td class="text-muted small"
+                                th:text="${#temporals.format(req.createdAt, 'dd MMM yyyy')}">14 Oct 2026</td>
+                            <td style="text-align: right;">
+                                <a th:href="@{'/leave-requests/' + ${req.id}}" class="btn btn-secondary btn-sm">
+                                    View
+                                </a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </div>
 

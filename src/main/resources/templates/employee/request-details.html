@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Request Details - LeaveFlow</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link th:href="@{/css/styles.css}" rel="stylesheet">
 </head>
 <body>
@@ -13,65 +12,63 @@
 <div th:replace="~{fragments/navbar :: navbar}"></div>
 
 <main class="py-4">
-    <div class="container" style="max-width: 850px;">
+    <div class="container" style="max-width: 820px;">
 
         <!-- Alerts -->
         <div th:replace="~{fragments/alerts :: alerts}"></div>
 
         <!-- Breadcrumb -->
-        <nav aria-label="breadcrumb" class="mb-3">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item">
-                    <a th:href="${isManager ? '/manager/dashboard' : '/employee/dashboard'}">
-                        <span th:text="${isManager ? 'Manager Dashboard' : 'Employee Dashboard'}">Dashboard</span>
-                    </a>
-                </li>
-                <li class="breadcrumb-item active" aria-current="page" th:text="'Request #' + ${request.id}">Request #1</li>
-            </ol>
+        <nav class="app-breadcrumb" aria-label="breadcrumb">
+            <a th:href="${isManager ? '/manager/dashboard' : '/employee/dashboard'}"
+               th:text="${isManager ? 'Manager Dashboard' : 'Employee Dashboard'}">Dashboard</a>
+            <span class="app-breadcrumb-separator">/</span>
+            <span class="text-dark fw-medium" th:text="'Request #' + ${request.id}">Request #1</span>
         </nav>
 
-        <div class="card shadow-sm mb-4">
+        <div class="content-card">
             <!-- Header -->
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="fs-5 fw-bold text-dark" th:text="'Leave Request #' + ${request.id}">Leave Request #1</span>
-                    <span class="badge badge-status"
-                          th:classappend="'badge-' + ${#strings.toLowerCase(request.status.name())}"
+            <div class="content-card-header">
+                <div class="d-flex align-items-center gap-3">
+                    <h2 class="h4 mb-0 fw-bold" th:text="'Leave Request #' + ${request.id}">Leave Request #1</h2>
+                    <span class="status-tag"
+                          th:classappend="${#strings.toLowerCase(request.status.name())}"
                           th:text="${request.status.displayName}">Pending</span>
                 </div>
                 <div class="text-muted small">
-                    Submitted: <span th:text="${#temporals.format(request.createdAt, 'dd MMM yyyy, HH:mm')}">14 Oct 2026, 10:30</span>
+                    Submitted <span th:text="${#temporals.format(request.createdAt, 'dd MMM yyyy, HH:mm')}">14 Oct 2026, 10:30</span>
                 </div>
             </div>
 
-            <div class="card-body p-4">
-                <!-- Employee Information -->
+            <div class="content-card-body">
+                <!-- Employee Summary -->
                 <div class="row g-3 mb-4 pb-3 border-bottom">
-                    <div class="col-12 col-md-6">
-                        <div class="text-muted small">Employee Name</div>
-                        <div class="fw-bold fs-6 text-dark" th:text="${request.employee.fullName}">Sarah Connor</div>
+                    <div class="col-12 col-sm-6">
+                        <div class="meta-label">Employee</div>
+                        <div class="meta-value" th:text="${request.employee.fullName}">Sarah Connor</div>
+                        <div class="small text-muted" th:text="${request.employee.email}">employee@leaveflow.com</div>
                     </div>
-                    <div class="col-12 col-md-6">
-                        <div class="text-muted small">Employee Email</div>
-                        <div class="fw-semibold text-secondary" th:text="${request.employee.email}">employee@leaveflow.com</div>
+                    <div class="col-12 col-sm-6">
+                        <div class="meta-label">Request ID</div>
+                        <div class="meta-value text-muted" th:text="'#' + ${request.id}">#1</div>
                     </div>
                 </div>
 
-                <!-- Leave Details -->
+                <!-- Parameters Grid -->
                 <div class="row g-3 mb-4 pb-3 border-bottom">
-                    <div class="col-12 col-md-4">
-                        <div class="text-muted small">Leave Type</div>
-                        <div class="fw-bold fs-6" th:text="${request.leaveType.displayName}">Annual Leave</div>
+                    <div class="col-12 col-sm-4">
+                        <div class="meta-label">Leave Type</div>
+                        <div class="meta-value" th:text="${request.leaveType.displayName}">Annual Leave</div>
                     </div>
-                    <div class="col-12 col-md-4">
-                        <div class="text-muted small">Duration (Calendar Days)</div>
-                        <div class="fw-bold fs-6 text-primary"
-                             th:text="${request.daysRequested + (request.daysRequested == 1 ? ' day' : ' days')}">3 days</div>
+                    <div class="col-12 col-sm-4">
+                        <div class="meta-label">Duration</div>
+                        <div class="meta-value text-primary"
+                             th:text="${request.daysRequested + (request.daysRequested == 1 ? ' calendar day' : ' calendar days')}">3 calendar days</div>
                     </div>
-                    <div class="col-12 col-md-4">
-                        <div class="text-muted small">Date Span</div>
-                        <div class="fw-semibold">
-                            <span th:text="${request.startDate}">2026-10-20</span> &rarr;
+                    <div class="col-12 col-sm-4">
+                        <div class="meta-label">Date Range</div>
+                        <div class="meta-value">
+                            <span th:text="${request.startDate}">2026-10-20</span>
+                            <span class="text-muted mx-1">&rarr;</span>
                             <span th:text="${request.endDate}">2026-10-22</span>
                         </div>
                     </div>
@@ -79,29 +76,31 @@
 
                 <!-- Reason -->
                 <div class="mb-4 pb-3 border-bottom">
-                    <div class="text-muted small mb-1">Reason for Leave</div>
-                    <div class="bg-light p-3 rounded border text-dark" style="white-space: pre-wrap;"
+                    <div class="meta-label">Reason for Request</div>
+                    <div class="summary-panel mt-1 text-dark" style="white-space: pre-wrap; font-size: 0.875rem;"
                          th:text="${request.reason}">Attending personal administrative work.</div>
                 </div>
 
-                <!-- Review Details (if approved/rejected) -->
+                <!-- Review Outcome (if processed) -->
                 <div th:if="${request.status.name() != 'PENDING'}" class="mb-4">
-                    <h6 class="fw-bold text-secondary text-uppercase small mb-3">Review Outcome</h6>
-                    <div class="p-3 rounded border"
-                         th:classappend="${request.status.name() == 'APPROVED' ? 'bg-success-subtle border-success' : 'bg-danger-subtle border-danger'}">
+                    <div class="meta-label mb-2">Review Outcome</div>
+                    <div class="review-outcome-box"
+                         th:classappend="${request.status.name() == 'APPROVED' ? 'approved' : 'rejected'}">
                         <div class="row g-2 mb-2">
-                            <div class="col-12 col-md-6">
+                            <div class="col-12 col-sm-6">
                                 <span class="small text-muted">Reviewed By:</span>
-                                <strong class="ms-1" th:text="${request.reviewedBy != null ? request.reviewedBy.fullName : 'Manager'}">Alex Vance</strong>
+                                <span class="small fw-semibold ms-1 text-dark"
+                                      th:text="${request.reviewedBy != null ? request.reviewedBy.fullName : 'Manager'}">Alex Vance</span>
                             </div>
-                            <div class="col-12 col-md-6">
-                                <span class="small text-muted">Reviewed At:</span>
-                                <span class="ms-1" th:text="${request.reviewedAt != null ? #temporals.format(request.reviewedAt, 'dd MMM yyyy, HH:mm') : '&mdash;'}">14 Oct 2026</span>
+                            <div class="col-12 col-sm-6">
+                                <span class="small text-muted">Reviewed On:</span>
+                                <span class="small text-dark ms-1"
+                                      th:text="${request.reviewedAt != null ? #temporals.format(request.reviewedAt, 'dd MMM yyyy, HH:mm') : '&mdash;'}">14 Oct 2026</span>
                             </div>
                         </div>
                         <div>
                             <span class="small text-muted">Manager Comment:</span>
-                            <p class="mb-0 mt-1 fw-semibold text-dark"
+                            <p class="mb-0 mt-1 small text-dark"
                                th:text="${request.managerComment != null && !request.managerComment.isBlank() ? request.managerComment : 'No comment provided.'}">
                                 Approved.
                             </p>
@@ -109,16 +108,15 @@
                     </div>
                 </div>
 
-                <!-- Footer Navigation -->
+                <!-- Actions -->
                 <div class="d-flex justify-content-between align-items-center pt-2">
-                    <a th:href="${isManager ? '/manager/dashboard' : '/employee/dashboard'}">
-                        &larr; Return to Dashboard
+                    <a th:href="${isManager ? '/manager/dashboard' : '/employee/dashboard'}" class="btn btn-secondary btn-sm">
+                        &larr; Back to Dashboard
                     </a>
 
-                    <!-- If Manager and still Pending, give quick Review button -->
                     <div th:if="${isManager && request.status.name() == 'PENDING'}">
                         <a th:href="@{'/manager/requests/' + ${request.id} + '/review'}" class="btn btn-primary btn-sm">
-                            <i class="bi bi-pencil-square me-1"></i> Review This Request
+                            Review Request
                         </a>
                     </div>
                 </div>

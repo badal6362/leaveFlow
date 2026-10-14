@@ -3,80 +3,85 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - LeaveFlow</title>
+    <title>Sign In - LeaveFlow</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link th:href="@{/css/styles.css}" rel="stylesheet">
 </head>
-<body class="bg-light d-flex flex-column min-vh-100">
+<body class="d-flex flex-column min-vh-100">
 
 <main class="flex-grow-1 d-flex align-items-center py-5">
     <div class="container">
         <div class="row justify-content-center">
-            <div class="col-12 col-md-8 col-lg-5">
+            <div class="col-12 col-md-6 col-lg-4" style="max-width: 440px;">
 
                 <!-- Brand Header -->
                 <div class="text-center mb-4">
-                    <div class="d-inline-flex align-items-center justify-content-center brand-icon mb-2" style="width: 48px; height: 48px; font-size: 1.25rem;">
+                    <div class="d-inline-flex align-items-center justify-content-center mb-2"
+                         style="width: 36px; height: 36px; border-radius: 6px; background-color: var(--lf-primary); color: #ffffff; font-weight: 700; font-size: 0.9375rem;">
                         LF
                     </div>
-                    <h2 class="fw-bold text-dark mb-1">LeaveFlow</h2>
-                    <p class="text-muted small">Employee Leave Management System</p>
+                    <h1 class="h3 fw-bold mb-1" style="color: var(--lf-text-heading); letter-spacing: -0.02em;">LeaveFlow</h1>
+                    <p class="text-muted small mb-0">Internal Leave Management System</p>
                 </div>
 
                 <!-- Feedback Messages -->
                 <div th:replace="~{fragments/alerts :: alerts}"></div>
 
-                <!-- Login Card -->
-                <div class="card shadow-sm p-4 p-md-5 mb-4">
-                    <h4 class="card-title fw-bold text-center mb-4">Sign In</h4>
+                <!-- Sign In Card -->
+                <div class="content-card mb-3">
+                    <div class="content-card-body p-4">
+                        <h2 class="h5 fw-bold mb-3" style="color: var(--lf-text-heading);">Sign in to your account</h2>
 
-                    <form th:action="@{/login}" method="post">
-                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                        <form th:action="@{/login}" method="post">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
-                        <!-- Email Input -->
-                        <div class="mb-3">
-                            <label for="username" class="form-label fw-semibold">Work Email Address</label>
-                            <input type="email" class="form-control" id="username" name="username"
-                                   placeholder="name@leaveflow.com" required autofocus />
-                        </div>
+                            <!-- Email Input -->
+                            <div class="mb-3">
+                                <label for="username" class="form-label">Work Email</label>
+                                <input type="email" class="form-control" id="username" name="username"
+                                       placeholder="name@leaveflow.com" required autofocus autocomplete="username" />
+                            </div>
 
-                        <!-- Password Input -->
-                        <div class="mb-4">
-                            <label for="password" class="form-label fw-semibold">Password</label>
-                            <input type="password" class="form-control" id="password" name="password"
-                                   placeholder="Enter your password" required />
-                        </div>
+                            <!-- Password Input -->
+                            <div class="mb-4">
+                                <label for="password" class="form-label">Password</label>
+                                <input type="password" class="form-control" id="password" name="password"
+                                       placeholder="Enter your password" required autocomplete="current-password" />
+                            </div>
 
-                        <!-- Submit Button -->
-                        <div class="d-grid">
-                            <button type="submit" class="btn btn-primary py-2 fw-semibold">
-                                Sign In to LeaveFlow
-                            </button>
-                        </div>
-                    </form>
+                            <!-- Submit Button -->
+                            <div>
+                                <button type="submit" class="btn btn-primary w-100 py-2">
+                                    Sign In
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
 
-                <!-- Demo Credentials Quick Helper -->
-                <div class="card bg-white border shadow-sm p-3">
-                    <h6 class="fw-bold mb-2 text-secondary small text-uppercase">Demo Credentials</h6>
-                    <div class="row g-2">
-                        <div class="col-12 col-sm-6">
-                            <button type="button" class="btn btn-outline-primary btn-sm w-100 text-start"
-                                    onclick="fillCredentials('employee@leaveflow.com', 'password123')">
-                                <div class="fw-bold">Sarah Connor</div>
-                                <div class="small text-muted">Role: Employee</div>
-                            </button>
-                        </div>
-                        <div class="col-12 col-sm-6">
-                            <button type="button" class="btn btn-outline-dark btn-sm w-100 text-start"
-                                    onclick="fillCredentials('manager@leaveflow.com', 'password123')">
-                                <div class="fw-bold">Alex Vance</div>
-                                <div class="small text-muted">Role: Manager</div>
-                            </button>
-                        </div>
+                <!-- Demo Access Helper -->
+                <div class="content-card p-3">
+                    <div class="meta-label mb-2">Demo Credentials</div>
+                    <div class="d-flex flex-column gap-2">
+                        <button type="button" class="btn btn-secondary btn-sm justify-content-between text-start w-100"
+                                onclick="fillCredentials('employee@leaveflow.com', 'password123')">
+                            <span>
+                                <span class="fw-semibold d-block text-dark">Sarah Connor</span>
+                                <span class="text-muted" style="font-size: 0.75rem;">employee@leaveflow.com</span>
+                            </span>
+                            <span class="role-pill employee">Employee</span>
+                        </button>
+                        <button type="button" class="btn btn-secondary btn-sm justify-content-between text-start w-100"
+                                onclick="fillCredentials('manager@leaveflow.com', 'password123')">
+                            <span>
+                                <span class="fw-semibold d-block text-dark">Alex Vance</span>
+                                <span class="text-muted" style="font-size: 0.75rem;">manager@leaveflow.com</span>
+                            </span>
+                            <span class="role-pill manager">Manager</span>
+                        </button>
                     </div>
-                    <div class="mt-2 text-center text-muted" style="font-size: 0.75rem;">
-                        Default Password: <code>password123</code> &bull; Click to pre-fill
+                    <div class="text-center text-muted mt-2" style="font-size: 0.75rem;">
+                        Password: <code>password123</code> &bull; Click to auto-fill
                     </div>
                 </div>
 
@@ -90,8 +95,12 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     function fillCredentials(email, password) {
-        document.getElementById('username').value = email;
-        document.getElementById('password').value = password;
+        const u = document.getElementById('username');
+        const p = document.getElementById('password');
+        if (u && p) {
+            u.value = email;
+            p.value = password;
+        }
     }
 </script>
 </body>

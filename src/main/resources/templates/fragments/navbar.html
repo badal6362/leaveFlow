@@ -3,57 +3,60 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head></head>
 <body>
-<nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-dark bg-navy sticky-top">
-    <div class="container-fluid px-lg-4">
-        <a class="navbar-brand" th:href="@{/dashboard-redirect}">
-            <span class="brand-icon">LF</span>
-            <span>LeaveFlow</span>
-        </a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent"
-                aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
-        </button>
+<header th:fragment="navbar" class="app-navbar sticky-top">
+    <div class="container-fluid px-3 px-md-4">
+        <div class="d-flex align-items-center justify-content-between">
+            <!-- Brand & Navigation Links -->
+            <div class="d-flex align-items-center gap-4">
+                <a class="app-brand" th:href="@{/dashboard-redirect}">
+                    <span class="app-brand-mark">LF</span>
+                    <span>LeaveFlow</span>
+                </a>
 
-        <div class="collapse navbar-collapse" id="navbarContent">
-            <ul class="navbar-nav me-auto mb-2 mb-lg-0" sec:authorize="isAuthenticated()">
-                <!-- Employee Nav Links -->
-                <li class="nav-item" sec:authorize="hasRole('EMPLOYEE')">
-                    <a class="nav-link" th:href="@{/employee/dashboard}">
-                        <i class="bi bi-speedometer2 me-1"></i>My Dashboard
+                <nav class="d-none d-md-flex align-items-center gap-1" sec:authorize="isAuthenticated()">
+                    <!-- Employee Nav Links -->
+                    <a class="app-nav-link" th:href="@{/employee/dashboard}"
+                       sec:authorize="hasRole('EMPLOYEE')">
+                        Dashboard
                     </a>
-                </li>
-                <li class="nav-item" sec:authorize="hasRole('EMPLOYEE')">
-                    <a class="nav-link" th:href="@{/leave-requests/new}">
-                        <i class="bi bi-calendar-plus me-1"></i>Apply for Leave
+                    <a class="app-nav-link" th:href="@{/leave-requests/new}"
+                       sec:authorize="hasRole('EMPLOYEE')">
+                        Apply for Leave
                     </a>
-                </li>
 
-                <!-- Manager Nav Links -->
-                <li class="nav-item" sec:authorize="hasRole('MANAGER')">
-                    <a class="nav-link" th:href="@{/manager/dashboard}">
-                        <i class="bi bi-check2-circle me-1"></i>Review Requests
+                    <!-- Manager Nav Links -->
+                    <a class="app-nav-link" th:href="@{/manager/dashboard}"
+                       sec:authorize="hasRole('MANAGER')">
+                        Review Requests
                     </a>
-                </li>
-            </ul>
+                </nav>
+            </div>
 
             <!-- User Info and Logout -->
             <div class="d-flex align-items-center gap-3" sec:authorize="isAuthenticated()">
-                <div class="text-light text-end d-none d-sm-block">
-                    <div class="fw-bold text-white small" th:text="${user != null ? user.fullName : #authentication.name}">User Name</div>
-                    <span class="badge bg-secondary" style="font-size: 0.7rem;"
-                          sec:authorize="hasRole('MANAGER')">MANAGER</span>
-                    <span class="badge bg-primary" style="font-size: 0.7rem;"
-                          sec:authorize="hasRole('EMPLOYEE')">EMPLOYEE</span>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fw-semibold small text-dark d-none d-sm-inline"
+                          th:text="${user != null ? user.fullName : #authentication.name}">User Name</span>
+                    <span class="role-pill manager" sec:authorize="hasRole('MANAGER')">Manager</span>
+                    <span class="role-pill employee" sec:authorize="hasRole('EMPLOYEE')">Employee</span>
                 </div>
+
                 <form th:action="@{/logout}" method="post" class="m-0">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                    <button type="submit" class="btn btn-outline-light btn-sm px-3" title="Sign out">
-                        Logout
+                    <button type="submit" class="btn btn-secondary btn-sm" title="Sign out">
+                        Sign out
                     </button>
                 </form>
             </div>
         </div>
+
+        <!-- Mobile Nav Sub-bar -->
+        <div class="d-flex d-md-none gap-2 pt-2 mt-2 border-top" sec:authorize="isAuthenticated()">
+            <a class="app-nav-link small py-1" th:href="@{/employee/dashboard}" sec:authorize="hasRole('EMPLOYEE')">Dashboard</a>
+            <a class="app-nav-link small py-1" th:href="@{/leave-requests/new}" sec:authorize="hasRole('EMPLOYEE')">Apply for Leave</a>
+            <a class="app-nav-link small py-1" th:href="@{/manager/dashboard}" sec:authorize="hasRole('MANAGER')">Review Requests</a>
+        </div>
     </div>
-</nav>
+</header>
 </body>
 </html>
