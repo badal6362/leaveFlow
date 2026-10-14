@@ -68,4 +68,22 @@ class LeaveCalculationServiceTest {
         assertThrows(InvalidLeaveRequestException.class,
                 () -> calculationService.calculateRequestedDays(start, null));
     }
+
+    @Test
+    @DisplayName("Should correctly calculate working days excluding Saturdays and Sundays")
+    void testWorkingDaysExcludesWeekends() {
+        LocalDate friday = LocalDate.of(2026, 11, 6);
+        LocalDate monday = LocalDate.of(2026, 11, 9);
+        int workingDays = calculationService.calculateWorkingDays(friday, monday);
+        assertEquals(2, workingDays); // Friday and Monday only
+    }
+
+    @Test
+    @DisplayName("Should return zero working days if span consists entirely of a weekend")
+    void testWeekendOnlySpan() {
+        LocalDate saturday = LocalDate.of(2026, 11, 7);
+        LocalDate sunday = LocalDate.of(2026, 11, 8);
+        int workingDays = calculationService.calculateWorkingDays(saturday, sunday);
+        assertEquals(0, workingDays);
+    }
 }

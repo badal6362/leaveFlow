@@ -5,7 +5,9 @@ import com.example.leaveflow.entity.LeaveRequest;
 import com.example.leaveflow.entity.LeaveType;
 import com.example.leaveflow.exception.InsufficientLeaveBalanceException;
 import com.example.leaveflow.exception.InvalidLeaveRequestException;
+import com.example.leaveflow.exception.InvalidStateTransitionException;
 import com.example.leaveflow.exception.OverlappingLeaveRequestException;
+import com.example.leaveflow.exception.ResourceNotFoundException;
 import com.example.leaveflow.security.CustomUserDetails;
 import com.example.leaveflow.service.LeaveService;
 import jakarta.validation.Valid;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -87,15 +90,40 @@ public class LeaveRequestController {
     public String viewRequestDetails(
             @PathVariable("id") Long id,
             @AuthenticationPrincipal CustomUserDetails userDetails,
+            org.springframework.security.core.Authentication authentication,
             Model model) {
 
-        boolean isManager = userDetails.getAuthorities().stream()
+        Long currentUserId = userDetails != null ? userDetails.getId() : userService.getByEmail(authentication.getName()).getId();
+        boolean isManager = authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_MANAGER"));
 
-        LeaveRequest request = leaveService.getRequestDetails(id, userDetails.getId(), isManager);
+        LeaveRequest request = leaveService.getRequestDetails(id, currentUserId, isManager);
         model.addAttribute("request", request);
-        model.addAttribute("user", userDetails);
+        model.addAttribute("user", userDetails != null ? userDetails : userService.getByEmail(authentication.getName()));
         model.addAttribute("isManager", isManager);
         return "employee/request-details";
+    }
+
+    @PostMapping("/{id}/cancel")
+    public String cancelLeaveRequest(
+            @PathVariable("id") Long id,
+            @RequestParam(value = "cancellationReason", required = false) String cancellationReason,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            org.springframework.security.core.Authentication authentication,
+            RedirectAttributes redirectAttributes) {
+
+        Long currentUserId = userDetails != null ? userDetails.getId() : userService.getByEmail(authentication.getName()).getId();
+        boolean isManager = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_MANAGER"));
+
+        try {
+            LeaveRequest cancelled = leaveService.cancelRequest(id, currentUserId, cancellationReason, isManager);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Leave request #" + cancelled.getId() + " has been successfully CANCELLED.");
+        } catch (InvalidStateTransitionException | ResourceNotFoundException | IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+
+        return isManager ? "redirect:/manager/dashboard" : "redirect:/employee/dashboard";
     }
 }

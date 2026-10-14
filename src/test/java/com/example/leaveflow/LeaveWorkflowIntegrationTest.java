@@ -178,4 +178,68 @@ class LeaveWorkflowIntegrationTest {
         mockMvc.perform(get("/leave-requests/" + sarahsRequestId))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    @WithUserDetails("employee@leaveflow.com")
+    @DisplayName("Employee should cancel own pending leave request successfully")
+    void testEmployeeCancelPendingRequestSuccess() throws Exception {
+        User employee = userRepository.findByEmail("employee@leaveflow.com").orElseThrow();
+        List<LeaveRequest> pendingRequests = leaveRequestRepository.findByEmployeeOrderByCreatedAtDesc(employee);
+        LeaveRequest target = pendingRequests.stream()
+                .filter(r -> r.getStatus() == LeaveRequestStatus.PENDING)
+                .findFirst().orElseThrow();
+
+        mockMvc.perform(post("/leave-requests/" + target.getId() + "/cancel")
+                .with(csrf())
+                .param("cancellationReason", "No longer required"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/employee/dashboard"))
+                .andExpect(flash().attributeExists("successMessage"));
+
+        LeaveRequest updated = leaveRequestRepository.findById(target.getId()).orElseThrow();
+        assertEquals(LeaveRequestStatus.CANCELLED, updated.getStatus());
+        assertEquals("No longer required", updated.getCancellationReason());
+    }
+
+    @Test
+    @WithUserDetails("john.doe@leaveflow.com")
+    @DisplayName("Employee cannot cancel another employee's leave request")
+    void testCrossEmployeeCancelDenied() throws Exception {
+        User sarah = userRepository.findByEmail("employee@leaveflow.com").orElseThrow();
+        List<LeaveRequest> sarahRequests = leaveRequestRepository.findByEmployeeOrderByCreatedAtDesc(sarah);
+        Long sarahsRequestId = sarahRequests.get(0).getId();
+
+        mockMvc.perform(post("/leave-requests/" + sarahsRequestId + "/cancel")
+                .with(csrf())
+                .param("cancellationReason", "Malicious cancel"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithUserDetails("employee@leaveflow.com")
+    @DisplayName("Authenticated user can view team calendar")
+    void testCalendarAccess() throws Exception {
+        mockMvc.perform(get("/calendar"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("calendar/calendar"))
+                .andExpect(model().attributeExists("currentYear", "currentMonth", "approvedLeaves"));
+    }
+
+    @Test
+    @WithUserDetails("employee@leaveflow.com")
+    @DisplayName("Employee cannot view manager audit logs (403 Forbidden)")
+    void testEmployeeCannotAccessAuditLogs() throws Exception {
+        mockMvc.perform(get("/manager/audit-logs"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithUserDetails("manager@leaveflow.com")
+    @DisplayName("Manager can view audit logs")
+    void testManagerCanAccessAuditLogs() throws Exception {
+        mockMvc.perform(get("/manager/audit-logs"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("manager/audit-logs"))
+                .andExpect(model().attributeExists("auditPage"));
+    }
 }

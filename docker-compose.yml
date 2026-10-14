@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  leaveflow-db:
+    image: mysql:8.0
+    container_name: leaveflow-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-leaveflow}
+      MYSQL_USER: ${MYSQL_USER:-leaveflow_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-leaveflow_secret}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_secret}
+    ports:
+      - "3306:3306"
+    volumes:
+      - leaveflow_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root_secret}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - leaveflow-net
+
+  leaveflow-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: leaveflow-app
+    restart: unless-stopped
+    depends_on:
+      leaveflow-db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://leaveflow-db:3306/${MYSQL_DATABASE:-leaveflow}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-leaveflow_user}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-leaveflow_secret}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_FLYWAY_ENABLED: "true"
+      SPRING_FLYWAY_BASELINE_ON_MIGRATE: "true"
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,metrics
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    networks:
+      - leaveflow-net
+
+volumes:
+  leaveflow_db_data:
+    name: leaveflow_mysql_data
+
+networks:
+  leaveflow-net:
+    driver: bridge

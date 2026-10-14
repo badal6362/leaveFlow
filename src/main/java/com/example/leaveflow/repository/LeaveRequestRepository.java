@@ -7,13 +7,16 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, Long> {
+public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, Long>, JpaSpecificationExecutor<LeaveRequest> {
 
     List<LeaveRequest> findByEmployeeOrderByCreatedAtDesc(User employee);
 
@@ -22,8 +25,16 @@ public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, Long
     @Query("SELECT r FROM LeaveRequest r JOIN FETCH r.employee LEFT JOIN FETCH r.reviewedBy WHERE r.employee.id = :employeeId ORDER BY r.createdAt DESC")
     List<LeaveRequest> findByEmployeeIdWithDetails(@Param("employeeId") Long employeeId);
 
+    @Query(value = "SELECT r FROM LeaveRequest r JOIN FETCH r.employee LEFT JOIN FETCH r.reviewedBy WHERE r.employee.id = :employeeId",
+           countQuery = "SELECT COUNT(r) FROM LeaveRequest r WHERE r.employee.id = :employeeId")
+    Page<LeaveRequest> findByEmployeeIdPaged(@Param("employeeId") Long employeeId, Pageable pageable);
+
     @Query("SELECT r FROM LeaveRequest r JOIN FETCH r.employee LEFT JOIN FETCH r.reviewedBy WHERE r.status = :status ORDER BY r.createdAt ASC")
     List<LeaveRequest> findByStatusWithDetails(@Param("status") LeaveRequestStatus status);
+
+    @Query(value = "SELECT r FROM LeaveRequest r JOIN FETCH r.employee LEFT JOIN FETCH r.reviewedBy WHERE r.status = :status",
+           countQuery = "SELECT COUNT(r) FROM LeaveRequest r WHERE r.status = :status")
+    Page<LeaveRequest> findByStatusPaged(@Param("status") LeaveRequestStatus status, Pageable pageable);
 
     @Query("SELECT r FROM LeaveRequest r JOIN FETCH r.employee LEFT JOIN FETCH r.reviewedBy WHERE r.id = :id")
     Optional<LeaveRequest> findByIdWithDetails(@Param("id") Long id);
@@ -36,4 +47,10 @@ public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, Long
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate,
             @Param("statuses") Collection<LeaveRequestStatus> statuses);
+
+    @Query("SELECT r FROM LeaveRequest r JOIN FETCH r.employee WHERE r.status = 'APPROVED' " +
+           "AND r.startDate <= :monthEnd AND r.endDate >= :monthStart ORDER BY r.startDate ASC")
+    List<LeaveRequest> findApprovedRequestsInDateRange(
+            @Param("monthStart") LocalDate monthStart,
+            @Param("monthEnd") LocalDate monthEnd);
 }

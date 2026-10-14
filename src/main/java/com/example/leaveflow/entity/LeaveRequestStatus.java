@@ -3,7 +3,8 @@ package com.example.leaveflow.entity;
 public enum LeaveRequestStatus {
     PENDING("Pending", "warning"),
     APPROVED("Approved", "success"),
-    REJECTED("Rejected", "danger");
+    REJECTED("Rejected", "danger"),
+    CANCELLED("Cancelled", "secondary");
 
     private final String displayName;
     private final String badgeColor;

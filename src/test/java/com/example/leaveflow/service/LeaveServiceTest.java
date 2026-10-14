@@ -52,6 +52,12 @@ class LeaveServiceTest {
     @Mock
     private LeaveCalculationService leaveCalculationService;
 
+    @Mock
+    private AuditService auditService;
+
+    @Mock
+    private NotificationService notificationService;
+
     @InjectMocks
     private LeaveService leaveService;
 
@@ -230,5 +236,78 @@ class LeaveServiceTest {
         LeaveRequest found = leaveService.getRequestDetails(61L, 99L, true);
         assertNotNull(found);
         assertEquals(request.getId(), found.getId());
+    }
+
+    @Test
+    @DisplayName("Cancel PENDING leave request successfully with 0 balance deduction")
+    void testCancelPendingRequestSuccess() {
+        LeaveRequest request = new LeaveRequest(employee, LeaveType.ANNUAL,
+                LocalDate.now().plusDays(5), LocalDate.now().plusDays(7), 3, "Trip");
+        request.setId(70L);
+        request.setStatus(LeaveRequestStatus.PENDING);
+
+        when(userRepository.findById(10L)).thenReturn(Optional.of(employee));
+        when(leaveRequestRepository.findByIdWithDetails(70L)).thenReturn(Optional.of(request));
+        when(leaveRequestRepository.save(any(LeaveRequest.class))).thenAnswer(i -> i.getArgument(0));
+
+        LeaveRequest cancelled = leaveService.cancelRequest(70L, 10L, "Change of plans", false);
+
+        assertEquals(LeaveRequestStatus.CANCELLED, cancelled.getStatus());
+        assertEquals("Change of plans", cancelled.getCancellationReason());
+        assertEquals(employee, cancelled.getCancelledBy());
+        assertNotNull(cancelled.getCancelledAt());
+        verify(leaveBalanceRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Cancel APPROVED request in future successfully restores balance")
+    void testCancelApprovedFutureRequestRestoresBalance() {
+        LeaveRequest request = new LeaveRequest(employee, LeaveType.ANNUAL,
+                LocalDate.now().plusDays(10), LocalDate.now().plusDays(12), 3, "Conference");
+        request.setId(71L);
+        request.setStatus(LeaveRequestStatus.APPROVED);
+
+        when(userRepository.findById(10L)).thenReturn(Optional.of(employee));
+        when(leaveRequestRepository.findByIdWithDetails(71L)).thenReturn(Optional.of(request));
+        when(leaveBalanceRepository.findWithLockByUserIdAndLeaveType(10L, LeaveType.ANNUAL))
+                .thenReturn(Optional.of(annualBalance)); // used = 2
+        when(leaveBalanceRepository.save(any(LeaveBalance.class))).thenAnswer(i -> i.getArgument(0));
+        when(leaveRequestRepository.save(any(LeaveRequest.class))).thenAnswer(i -> i.getArgument(0));
+
+        LeaveRequest cancelled = leaveService.cancelRequest(71L, 10L, "Cancelled by user", false);
+
+        assertEquals(LeaveRequestStatus.CANCELLED, cancelled.getStatus());
+        assertEquals(0, annualBalance.getUsedDays()); // 2 - 3 capped at 0
+        verify(leaveBalanceRepository, times(1)).save(annualBalance);
+    }
+
+    @Test
+    @DisplayName("Reject cancellation of APPROVED request if already commenced or in past")
+    void testCancelApprovedPastRequestFails() {
+        LeaveRequest request = new LeaveRequest(employee, LeaveType.ANNUAL,
+                LocalDate.now().minusDays(2), LocalDate.now().plusDays(1), 4, "Past trip");
+        request.setId(72L);
+        request.setStatus(LeaveRequestStatus.APPROVED);
+
+        when(userRepository.findById(10L)).thenReturn(Optional.of(employee));
+        when(leaveRequestRepository.findByIdWithDetails(72L)).thenReturn(Optional.of(request));
+
+        assertThrows(InvalidStateTransitionException.class,
+                () -> leaveService.cancelRequest(72L, 10L, "Too late", false));
+    }
+
+    @Test
+    @DisplayName("Reject cancellation if request is already cancelled or rejected")
+    void testCancelTerminalRequestFails() {
+        LeaveRequest cancelledReq = new LeaveRequest(employee, LeaveType.ANNUAL,
+                LocalDate.now().plusDays(5), LocalDate.now().plusDays(7), 3, "Trip");
+        cancelledReq.setId(73L);
+        cancelledReq.setStatus(LeaveRequestStatus.CANCELLED);
+
+        when(userRepository.findById(10L)).thenReturn(Optional.of(employee));
+        when(leaveRequestRepository.findByIdWithDetails(73L)).thenReturn(Optional.of(cancelledReq));
+
+        assertThrows(InvalidStateTransitionException.class,
+                () -> leaveService.cancelRequest(73L, 10L, "Cancel again", false));
     }
 }

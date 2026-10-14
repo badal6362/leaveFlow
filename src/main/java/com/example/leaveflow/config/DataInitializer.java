@@ -26,15 +26,18 @@ public class DataInitializer implements CommandLineRunner {
     private final UserRepository userRepository;
     private final LeaveBalanceRepository leaveBalanceRepository;
     private final LeaveRequestRepository leaveRequestRepository;
+    private final com.example.leaveflow.repository.LeavePolicyRepository leavePolicyRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DataInitializer(UserRepository userRepository,
                            LeaveBalanceRepository leaveBalanceRepository,
                            LeaveRequestRepository leaveRequestRepository,
+                           com.example.leaveflow.repository.LeavePolicyRepository leavePolicyRepository,
                            PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.leaveBalanceRepository = leaveBalanceRepository;
         this.leaveRequestRepository = leaveRequestRepository;
+        this.leavePolicyRepository = leavePolicyRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -126,7 +129,17 @@ public class DataInitializer implements CommandLineRunner {
                 5,
                 "Annual vacation with family"
         );
-        leaveRequestRepository.save(pendingRequest2);
+        // 5. Seed Default Organization Leave Policies
+        if (leavePolicyRepository.count() == 0) {
+            leavePolicyRepository.save(new com.example.leaveflow.entity.LeavePolicy(
+                    LeaveType.ANNUAL, 20, false, 14, "Standard paid annual recreational leave.", true));
+            leavePolicyRepository.save(new com.example.leaveflow.entity.LeavePolicy(
+                    LeaveType.SICK, 10, false, 7, "Medical leave for illness, recuperation, and appointments.", true));
+            leavePolicyRepository.save(new com.example.leaveflow.entity.LeavePolicy(
+                    LeaveType.CASUAL, 5, false, 3, "Short-notice personal administrative leave.", true));
+            leavePolicyRepository.save(new com.example.leaveflow.entity.LeavePolicy(
+                    LeaveType.UNPAID, 30, false, 30, "Authorized leave of absence without pay.", true));
+        }
 
         log.info("Demo data seeding completed successfully.");
     }

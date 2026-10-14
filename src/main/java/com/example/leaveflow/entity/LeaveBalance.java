@@ -40,6 +40,9 @@ public class LeaveBalance {
     @Column(name = "used_days", nullable = false)
     private Integer usedDays = 0;
 
+    @jakarta.persistence.Version
+    private Long version;
+
     public LeaveBalance() {
     }
 
@@ -92,5 +95,13 @@ public class LeaveBalance {
 
     public void setUsedDays(Integer usedDays) {
         this.usedDays = usedDays;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 }

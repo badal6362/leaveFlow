@@ -13,21 +13,35 @@
                     <span>LeaveFlow</span>
                 </a>
 
-                <nav class="d-none d-md-flex align-items-center gap-1" sec:authorize="isAuthenticated()">
+                <nav class="d-none d-lg-flex align-items-center gap-1" sec:authorize="isAuthenticated()">
                     <!-- Employee Nav Links -->
-                    <a class="app-nav-link" th:href="@{/employee/dashboard}"
-                       sec:authorize="hasRole('EMPLOYEE')">
+                    <a class="app-nav-link" th:href="@{/employee/dashboard}" sec:authorize="hasRole('EMPLOYEE')">
                         Dashboard
                     </a>
-                    <a class="app-nav-link" th:href="@{/leave-requests/new}"
-                       sec:authorize="hasRole('EMPLOYEE')">
+                    <a class="app-nav-link" th:href="@{/leave-requests/new}" sec:authorize="hasRole('EMPLOYEE')">
                         Apply for Leave
                     </a>
 
                     <!-- Manager Nav Links -->
-                    <a class="app-nav-link" th:href="@{/manager/dashboard}"
-                       sec:authorize="hasRole('MANAGER')">
-                        Review Requests
+                    <a class="app-nav-link" th:href="@{/manager/dashboard}" sec:authorize="hasRole('MANAGER')">
+                        Review Queue
+                    </a>
+                    <a class="app-nav-link" th:href="@{/manager/requests}" sec:authorize="hasRole('MANAGER')">
+                        All Requests
+                    </a>
+                    <a class="app-nav-link" th:href="@{/manager/audit-logs}" sec:authorize="hasRole('MANAGER')">
+                        Audit Logs
+                    </a>
+                    <a class="app-nav-link" th:href="@{/manager/policies}" sec:authorize="hasRole('MANAGER')">
+                        Policies
+                    </a>
+
+                    <!-- Shared Nav Links -->
+                    <a class="app-nav-link" th:href="@{/calendar}">
+                        Calendar
+                    </a>
+                    <a class="app-nav-link" th:href="@{/notifications}">
+                        Notifications
                     </a>
                 </nav>
             </div>
@@ -51,10 +65,15 @@
         </div>
 
         <!-- Mobile Nav Sub-bar -->
-        <div class="d-flex d-md-none gap-2 pt-2 mt-2 border-top" sec:authorize="isAuthenticated()">
+        <div class="d-flex d-lg-none flex-wrap gap-2 pt-2 mt-2 border-top" sec:authorize="isAuthenticated()">
             <a class="app-nav-link small py-1" th:href="@{/employee/dashboard}" sec:authorize="hasRole('EMPLOYEE')">Dashboard</a>
-            <a class="app-nav-link small py-1" th:href="@{/leave-requests/new}" sec:authorize="hasRole('EMPLOYEE')">Apply for Leave</a>
-            <a class="app-nav-link small py-1" th:href="@{/manager/dashboard}" sec:authorize="hasRole('MANAGER')">Review Requests</a>
+            <a class="app-nav-link small py-1" th:href="@{/leave-requests/new}" sec:authorize="hasRole('EMPLOYEE')">Apply</a>
+            <a class="app-nav-link small py-1" th:href="@{/manager/dashboard}" sec:authorize="hasRole('MANAGER')">Queue</a>
+            <a class="app-nav-link small py-1" th:href="@{/manager/requests}" sec:authorize="hasRole('MANAGER')">All Requests</a>
+            <a class="app-nav-link small py-1" th:href="@{/manager/audit-logs}" sec:authorize="hasRole('MANAGER')">Audits</a>
+            <a class="app-nav-link small py-1" th:href="@{/manager/policies}" sec:authorize="hasRole('MANAGER')">Policies</a>
+            <a class="app-nav-link small py-1" th:href="@{/calendar}">Calendar</a>
+            <a class="app-nav-link small py-1" th:href="@{/notifications}">Notifications</a>
         </div>
     </div>
 </header>
