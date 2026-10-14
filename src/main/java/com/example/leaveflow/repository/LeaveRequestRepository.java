@@ -1,0 +1,39 @@
+package com.example.leaveflow.repository;
+
+import com.example.leaveflow.entity.LeaveRequest;
+import com.example.leaveflow.entity.LeaveRequestStatus;
+import com.example.leaveflow.entity.User;
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, Long> {
+
+    List<LeaveRequest> findByEmployeeOrderByCreatedAtDesc(User employee);
+
+    List<LeaveRequest> findByStatusOrderByCreatedAtAsc(LeaveRequestStatus status);
+
+    @Query("SELECT r FROM LeaveRequest r JOIN FETCH r.employee LEFT JOIN FETCH r.reviewedBy WHERE r.employee.id = :employeeId ORDER BY r.createdAt DESC")
+    List<LeaveRequest> findByEmployeeIdWithDetails(@Param("employeeId") Long employeeId);
+
+    @Query("SELECT r FROM LeaveRequest r JOIN FETCH r.employee LEFT JOIN FETCH r.reviewedBy WHERE r.status = :status ORDER BY r.createdAt ASC")
+    List<LeaveRequest> findByStatusWithDetails(@Param("status") LeaveRequestStatus status);
+
+    @Query("SELECT r FROM LeaveRequest r JOIN FETCH r.employee LEFT JOIN FETCH r.reviewedBy WHERE r.id = :id")
+    Optional<LeaveRequest> findByIdWithDetails(@Param("id") Long id);
+
+    @Query("SELECT r FROM LeaveRequest r WHERE r.employee.id = :employeeId " +
+           "AND r.status IN :statuses " +
+           "AND (r.startDate <= :endDate AND r.endDate >= :startDate)")
+    List<LeaveRequest> findOverlappingRequests(
+            @Param("employeeId") Long employeeId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate,
+            @Param("statuses") Collection<LeaveRequestStatus> statuses);
+}

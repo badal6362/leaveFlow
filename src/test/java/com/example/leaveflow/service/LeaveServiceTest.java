@@ -1,0 +1,234 @@
+package com.example.leaveflow.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.example.leaveflow.dto.LeaveRequestForm;
+import com.example.leaveflow.entity.LeaveBalance;
+import com.example.leaveflow.entity.LeaveRequest;
+import com.example.leaveflow.entity.LeaveRequestStatus;
+import com.example.leaveflow.entity.LeaveType;
+import com.example.leaveflow.entity.Role;
+import com.example.leaveflow.entity.User;
+import com.example.leaveflow.exception.InsufficientLeaveBalanceException;
+import com.example.leaveflow.exception.InvalidStateTransitionException;
+import com.example.leaveflow.exception.OverlappingLeaveRequestException;
+import com.example.leaveflow.repository.LeaveBalanceRepository;
+import com.example.leaveflow.repository.LeaveRequestRepository;
+import com.example.leaveflow.repository.UserRepository;
+import java.time.LocalDate;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
+
+@ExtendWith(MockitoExtension.class)
+class LeaveServiceTest {
+
+    @Mock
+    private LeaveRequestRepository leaveRequestRepository;
+
+    @Mock
+    private LeaveBalanceRepository leaveBalanceRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private LeaveCalculationService leaveCalculationService;
+
+    @InjectMocks
+    private LeaveService leaveService;
+
+    private User employee;
+    private User manager;
+    private LeaveBalance annualBalance;
+
+    @BeforeEach
+    void setUp() {
+        employee = new User("Sarah Connor", "employee@leaveflow.com", "hash", Role.ROLE_EMPLOYEE, true);
+        employee.setId(10L);
+
+        manager = new User("Alex Vance", "manager@leaveflow.com", "hash", Role.ROLE_MANAGER, true);
+        manager.setId(99L);
+
+        annualBalance = new LeaveBalance(employee, LeaveType.ANNUAL, 20, 2); // 18 remaining
+        annualBalance.setId(100L);
+    }
+
+    @Test
+    @DisplayName("Successfully create leave request when valid data provided")
+    void testCreateLeaveRequestSuccess() {
+        LocalDate start = LocalDate.of(2026, 11, 2);
+        LocalDate end = LocalDate.of(2026, 11, 4);
+        LeaveRequestForm form = new LeaveRequestForm(LeaveType.ANNUAL, start, end, "Doctor appointment");
+
+        when(userRepository.findById(10L)).thenReturn(Optional.of(employee));
+        when(leaveCalculationService.calculateRequestedDays(start, end)).thenReturn(3);
+        when(leaveRequestRepository.findOverlappingRequests(eq(10L), eq(start), eq(end), any()))
+                .thenReturn(Collections.emptyList());
+        when(leaveBalanceRepository.findByUserIdAndLeaveType(10L, LeaveType.ANNUAL))
+                .thenReturn(Optional.of(annualBalance));
+        when(leaveRequestRepository.save(any(LeaveRequest.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        LeaveRequest created = leaveService.createLeaveRequest(10L, form);
+
+        assertNotNull(created);
+        assertEquals(LeaveRequestStatus.PENDING, created.getStatus());
+        assertEquals(3, created.getDaysRequested());
+        assertEquals(employee, created.getEmployee());
+        assertEquals(LeaveType.ANNUAL, created.getLeaveType());
+        verify(leaveRequestRepository, times(1)).save(any(LeaveRequest.class));
+    }
+
+    @Test
+    @DisplayName("Reject leave request creation when dates overlap with existing request")
+    void testCreateLeaveRequestOverlappingClash() {
+        LocalDate start = LocalDate.of(2026, 11, 2);
+        LocalDate end = LocalDate.of(2026, 11, 4);
+        LeaveRequestForm form = new LeaveRequestForm(LeaveType.ANNUAL, start, end, "Personal work");
+
+        LeaveRequest existing = new LeaveRequest(employee, LeaveType.ANNUAL, start, end, 3, "Existing leave");
+        existing.setStatus(LeaveRequestStatus.PENDING);
+
+        when(userRepository.findById(10L)).thenReturn(Optional.of(employee));
+        when(leaveCalculationService.calculateRequestedDays(start, end)).thenReturn(3);
+        when(leaveRequestRepository.findOverlappingRequests(eq(10L), eq(start), eq(end), any()))
+                .thenReturn(List.of(existing));
+
+        assertThrows(OverlappingLeaveRequestException.class, () -> leaveService.createLeaveRequest(10L, form));
+        verify(leaveRequestRepository, never()).save(any(LeaveRequest.class));
+    }
+
+    @Test
+    @DisplayName("Successfully approve leave request and deduct balance transactionally")
+    void testApproveRequestSuccess() {
+        LeaveRequest request = new LeaveRequest(employee, LeaveType.ANNUAL,
+                LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 4), 3, "Vacation");
+        request.setId(50L);
+        request.setStatus(LeaveRequestStatus.PENDING);
+
+        when(userRepository.findById(99L)).thenReturn(Optional.of(manager));
+        when(leaveRequestRepository.findByIdWithDetails(50L)).thenReturn(Optional.of(request));
+        when(leaveBalanceRepository.findWithLockByUserIdAndLeaveType(10L, LeaveType.ANNUAL))
+                .thenReturn(Optional.of(annualBalance)); // 2 used out of 20
+        when(leaveRequestRepository.save(any(LeaveRequest.class))).thenAnswer(i -> i.getArgument(0));
+
+        LeaveRequest approved = leaveService.approveRequest(50L, 99L, "Approved, enjoy!");
+
+        assertEquals(LeaveRequestStatus.APPROVED, approved.getStatus());
+        assertEquals(manager, approved.getReviewedBy());
+        assertNotNull(approved.getReviewedAt());
+        assertEquals("Approved, enjoy!", approved.getManagerComment());
+
+        // Initial used was 2, + 3 days requested = 5 used
+        assertEquals(5, annualBalance.getUsedDays());
+        assertEquals(15, annualBalance.getRemainingDays());
+
+        verify(leaveBalanceRepository, times(1)).save(annualBalance);
+        verify(leaveRequestRepository, times(1)).save(request);
+    }
+
+    @Test
+    @DisplayName("Fail approval when employee has insufficient balance")
+    void testApproveRequestInsufficientBalance() {
+        // Request 25 days when balance only has 18 remaining
+        LeaveRequest request = new LeaveRequest(employee, LeaveType.ANNUAL,
+                LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 25), 25, "Long leave");
+        request.setId(51L);
+        request.setStatus(LeaveRequestStatus.PENDING);
+
+        when(userRepository.findById(99L)).thenReturn(Optional.of(manager));
+        when(leaveRequestRepository.findByIdWithDetails(51L)).thenReturn(Optional.of(request));
+        when(leaveBalanceRepository.findWithLockByUserIdAndLeaveType(10L, LeaveType.ANNUAL))
+                .thenReturn(Optional.of(annualBalance)); // remaining is 18
+
+        assertThrows(InsufficientLeaveBalanceException.class, () -> leaveService.approveRequest(51L, 99L, ""));
+        // Ensure balance was NOT modified
+        assertEquals(2, annualBalance.getUsedDays());
+        verify(leaveBalanceRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Reject duplicate approval on already approved or rejected request")
+    void testDuplicateApprovalThrowsInvalidStateTransition() {
+        LeaveRequest request = new LeaveRequest(employee, LeaveType.ANNUAL,
+                LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 2), 2, "Trip");
+        request.setId(52L);
+        request.setStatus(LeaveRequestStatus.APPROVED); // already approved
+
+        when(userRepository.findById(99L)).thenReturn(Optional.of(manager));
+        when(leaveRequestRepository.findByIdWithDetails(52L)).thenReturn(Optional.of(request));
+
+        assertThrows(InvalidStateTransitionException.class, () -> leaveService.approveRequest(52L, 99L, "Again"));
+    }
+
+    @Test
+    @DisplayName("Successfully reject request without modifying leave balance")
+    void testRejectRequestSuccess() {
+        LeaveRequest request = new LeaveRequest(employee, LeaveType.ANNUAL,
+                LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 2), 2, "Conference");
+        request.setId(53L);
+        request.setStatus(LeaveRequestStatus.PENDING);
+
+        when(userRepository.findById(99L)).thenReturn(Optional.of(manager));
+        when(leaveRequestRepository.findByIdWithDetails(53L)).thenReturn(Optional.of(request));
+        when(leaveRequestRepository.save(any(LeaveRequest.class))).thenAnswer(i -> i.getArgument(0));
+
+        LeaveRequest rejected = leaveService.rejectRequest(53L, 99L, "Team coverage too low");
+
+        assertEquals(LeaveRequestStatus.REJECTED, rejected.getStatus());
+        assertEquals("Team coverage too low", rejected.getManagerComment());
+        assertEquals(manager, rejected.getReviewedBy());
+
+        // Balance must NEVER be modified or saved
+        assertEquals(2, annualBalance.getUsedDays());
+        verify(leaveBalanceRepository, never()).save(any());
+        verify(leaveRequestRepository, times(1)).save(request);
+    }
+
+    @Test
+    @DisplayName("Prevent non-manager employee from viewing another employee's request")
+    void testEmployeeOwnershipRestriction() {
+        User otherEmployee = new User("Other User", "other@leaveflow.com", "hash", Role.ROLE_EMPLOYEE, true);
+        otherEmployee.setId(88L);
+
+        LeaveRequest request = new LeaveRequest(otherEmployee, LeaveType.ANNUAL,
+                LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 2), 2, "Other's leave");
+        request.setId(60L);
+
+        when(leaveRequestRepository.findByIdWithDetails(60L)).thenReturn(Optional.of(request));
+
+        // Employee Sarah (ID 10) tries to view Other's request (ID 88) as non-manager
+        assertThrows(AccessDeniedException.class, () -> leaveService.getRequestDetails(60L, 10L, false));
+    }
+
+    @Test
+    @DisplayName("Allow manager to view any employee's request")
+    void testManagerCanViewAnyRequest() {
+        LeaveRequest request = new LeaveRequest(employee, LeaveType.ANNUAL,
+                LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 2), 2, "Leave");
+        request.setId(61L);
+
+        when(leaveRequestRepository.findByIdWithDetails(61L)).thenReturn(Optional.of(request));
+
+        LeaveRequest found = leaveService.getRequestDetails(61L, 99L, true);
+        assertNotNull(found);
+        assertEquals(request.getId(), found.getId());
+    }
+}

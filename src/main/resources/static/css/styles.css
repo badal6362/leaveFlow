@@ -1,0 +1,179 @@
+/* LeaveFlow Custom Stylesheet */
+:root {
+    --lf-primary: #1e3a8a;
+    --lf-primary-hover: #172554;
+    --lf-secondary: #0ea5e9;
+    --lf-success: #059669;
+    --lf-warning: #d97706;
+    --lf-danger: #dc2626;
+    --lf-bg: #f8fafc;
+    --lf-card-bg: #ffffff;
+    --lf-text-main: #0f172a;
+    --lf-text-muted: #64748b;
+    --lf-border: #e2e8f0;
+}
+
+body {
+    background-color: var(--lf-bg);
+    color: var(--lf-text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1 0 auto;
+}
+
+/* Navbar */
+.navbar-brand {
+    font-weight: 700;
+    font-size: 1.35rem;
+    color: #ffffff !important;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.brand-icon {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, #38bdf8, #2563eb);
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: 800;
+}
+
+.navbar-dark.bg-navy {
+    background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+/* Cards */
+.card {
+    border: 1px solid var(--lf-border);
+    border-radius: 12px;
+    background-color: var(--lf-card-bg);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card-stat {
+    border-top: 4px solid var(--lf-primary);
+}
+
+.card-stat.annual {
+    border-top-color: #3b82f6;
+}
+
+.card-stat.sick {
+    border-top-color: #10b981;
+}
+
+.card-stat.casual {
+    border-top-color: #f59e0b;
+}
+
+.card-stat.unpaid {
+    border-top-color: #8b5cf6;
+}
+
+/* Badges */
+.badge-status {
+    padding: 0.45em 0.85em;
+    font-weight: 600;
+    font-size: 0.8rem;
+    border-radius: 20px;
+    letter-spacing: 0.02em;
+}
+
+.badge-pending {
+    background-color: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+.badge-approved {
+    background-color: #d1fae5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+}
+
+.badge-rejected {
+    background-color: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+/* Tables */
+.table-responsive {
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.table th {
+    background-color: #f1f5f9;
+    color: #475569;
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 2px solid var(--lf-border);
+}
+
+.table td {
+    vertical-align: middle;
+}
+
+/* Buttons */
+.btn-primary {
+    background-color: #2563eb;
+    border-color: #2563eb;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 0.5rem 1.25rem;
+}
+
+.btn-primary:hover {
+    background-color: #1d4ed8;
+    border-color: #1d4ed8;
+}
+
+.btn-success {
+    background-color: #059669;
+    border-color: #059669;
+    font-weight: 600;
+    border-radius: 8px;
+}
+
+.btn-danger {
+    background-color: #dc2626;
+    border-color: #dc2626;
+    font-weight: 600;
+    border-radius: 8px;
+}
+
+/* Form inputs */
+.form-control, .form-select {
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    padding: 0.6rem 0.85rem;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+/* Footer */
+footer {
+    background-color: #ffffff;
+    border-top: 1px solid var(--lf-border);
+    padding: 1.25rem 0;
+    color: var(--lf-text-muted);
+    font-size: 0.875rem;
+}
