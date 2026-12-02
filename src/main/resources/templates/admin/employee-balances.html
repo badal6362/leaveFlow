@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Balances - LeaveFlow</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<main id="main-content" class="container px-3 px-md-4 py-4" style="max-width: 900px;">
+    <div th:replace="~{fragments/alerts :: alerts}"></div>
+
+    <nav class="app-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/admin/employees}">Employee Directory</a>
+        <span class="app-breadcrumb-separator" aria-hidden="true">/</span>
+        <span class="text-dark fw-medium" th:text="${targetEmployee.fullName}">Sarah Connor</span>
+    </nav>
+
+    <div class="mb-4">
+        <h1 class="page-title">
+            Leave Balances &mdash; <span th:text="${targetEmployee.fullName}">Sarah Connor</span>
+        </h1>
+        <p class="page-subtitle">
+            <span class="badge bg-light text-dark border font-monospace" th:text="${targetEmployee.employeeCode}">LF-EMP001</span>
+            &bull; <span th:text="${targetEmployee.department != null ? targetEmployee.department : 'General'}">Engineering</span>
+            &bull; <span th:text="${targetEmployee.email}">sarah@leaveflow.com</span>
+        </p>
+    </div>
+
+    <!-- Current Balances Overview -->
+    <section class="row g-3 mb-4" aria-label="Current leave balances">
+        <div class="col-12 col-sm-6 col-md-3" th:each="b : ${balances}">
+            <div class="stat-card">
+                <span class="stat-card-label" th:text="${b.leaveType.displayName}">Annual Leave</span>
+                <div class="d-flex align-items-baseline gap-2">
+                    <span class="stat-card-value text-primary" th:text="${b.remainingDays}">18</span>
+                    <span class="small text-muted">remaining</span>
+                </div>
+                <div class="d-flex justify-content-between small text-muted mt-2 border-top pt-2 tabular-nums">
+                    <span>Allocated: <strong th:text="${b.allocatedDays}">20</strong></span>
+                    <span>Used: <strong th:text="${b.usedDays}">2</strong></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-12" th:if="${#lists.isEmpty(balances)}">
+            <div class="content-card p-4 text-center text-muted small">
+                No leave balance records initialized yet. Submitting an adjustment below will create the balance record.
+            </div>
+        </div>
+    </section>
+
+    <!-- Balance Adjustment Form -->
+    <div class="content-card">
+        <div class="content-card-header flex-column align-items-start">
+            <h2 class="h6 fw-bold mb-0 text-dark">Administrative Balance Adjustment</h2>
+            <small class="text-muted">Directly adjust entitlement or used days. Every adjustment is recorded in the immutable audit log.</small>
+        </div>
+        <div class="content-card-body p-4">
+            <form th:action="@{/admin/employees/{id}/balances(id=${targetEmployee.id})}" method="post"
+                  data-confirm="Are you sure you want to apply this leave balance adjustment? This action will be permanently logged."
+                  data-confirm-title="Apply Balance Adjustment"
+                  data-confirm-label="Apply Adjustment"
+                  data-confirm-variant="primary">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-md-4">
+                        <label for="leaveTypeSelect" class="form-label">Leave Category <span class="text-danger" aria-hidden="true">*</span></label>
+                        <select id="leaveTypeSelect" name="leaveType" class="form-select" required>
+                            <option th:each="lt : ${leaveTypes}" th:value="${lt}" th:text="${lt.displayName}">Annual Leave</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <label for="allocatedDaysInput" class="form-label">New Total Allocated Days <span class="text-danger" aria-hidden="true">*</span></label>
+                        <input id="allocatedDaysInput" type="number" name="allocatedDays" class="form-control tabular-nums" min="0" max="365" value="20" required>
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <label for="usedDaysInput" class="form-label">New Used Days <span class="text-danger" aria-hidden="true">*</span></label>
+                        <input id="usedDaysInput" type="number" name="usedDays" class="form-control tabular-nums" min="0" max="365" value="0" required>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="auditReasonInput" class="form-label">Audit Reason / Business Justification <span class="text-danger" aria-hidden="true">*</span></label>
+                    <input id="auditReasonInput" type="text" name="reason" class="form-control"
+                           placeholder="e.g. Annual allocation policy adjustment, carryover balance credit, or manual correction"
+                           required minlength="5" aria-describedby="auditReasonHelp">
+                    <div id="auditReasonHelp" class="form-text small">This reason will be logged alongside your administrator ID in the system audit trail.</div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                    <a th:href="@{/admin/employees}" class="btn btn-secondary">Back to Directory</a>
+                    <button type="submit" class="btn btn-primary">
+                        Apply Balance Adjustment
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/footer :: footer}"></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:inline="javascript">
+    (function () {
+        const balanceMap = {};
+        /*[# th:each="b : ${balances}"]*/
+        balanceMap[/*[[${b.leaveType.name()}]]*/ 'ANNUAL'] = {
+            allocated: /*[[${b.allocatedDays}]]*/ 20,
+            used: /*[[${b.usedDays}]]*/ 0
+        };
+        /*[/]*/
+
+        const typeSelect = document.getElementById('leaveTypeSelect');
+        const allocInput = document.getElementById('allocatedDaysInput');
+        const usedInput = document.getElementById('usedDaysInput');
+
+        function syncBalanceInputs() {
+            if (!typeSelect || !allocInput || !usedInput) return;
+            const current = balanceMap[typeSelect.value];
+            if (current) {
+                allocInput.value = current.allocated;
+                usedInput.value = current.used;
+            }
+        }
+
+        function validateUsedVsAllocated() {
+            if (!allocInput || !usedInput) return;
+            const alloc = Number(allocInput.value);
+            const used = Number(usedInput.value);
+            if (used > alloc) {
+                usedInput.setCustomValidity('Used days cannot exceed allocated days.');
+            } else {
+                usedInput.setCustomValidity('');
+            }
+        }
+
+        if (typeSelect) {
+            typeSelect.addEventListener('change', syncBalanceInputs);
+            syncBalanceInputs();
+        }
+        if (allocInput) allocInput.addEventListener('input', validateUsedVsAllocated);
+        if (usedInput) usedInput.addEventListener('input', validateUsedVsAllocated);
+    })();
+</script>
+</body>
+</html>
