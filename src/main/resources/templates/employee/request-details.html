@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,30 +11,30 @@
 
 <div th:replace="~{fragments/navbar :: navbar}"></div>
 
-<main class="py-4">
+<main id="main-content" class="py-4">
     <div class="container" style="max-width: 820px;">
 
         <!-- Alerts -->
         <div th:replace="~{fragments/alerts :: alerts}"></div>
 
         <!-- Breadcrumb -->
-        <nav class="app-breadcrumb" aria-label="breadcrumb">
+        <nav class="app-breadcrumb" aria-label="Breadcrumb">
             <a th:href="${isManager ? '/manager/dashboard' : '/employee/dashboard'}"
                th:text="${isManager ? 'Manager Dashboard' : 'Employee Dashboard'}">Dashboard</a>
-            <span class="app-breadcrumb-separator">/</span>
+            <span class="app-breadcrumb-separator" aria-hidden="true">/</span>
             <span class="text-dark fw-medium" th:text="'Request #' + ${request.id}">Request #1</span>
         </nav>
 
         <div class="content-card">
             <!-- Header -->
-            <div class="content-card-header">
+            <div class="content-card-header flex-wrap">
                 <div class="d-flex align-items-center gap-3">
-                    <h2 class="h4 mb-0 fw-bold" th:text="'Leave Request #' + ${request.id}">Leave Request #1</h2>
+                    <h1 class="h4 mb-0 fw-bold" th:text="'Leave Request #' + ${request.id}">Leave Request #1</h1>
                     <span class="status-tag"
                           th:classappend="${#strings.toLowerCase(request.status.name())}"
                           th:text="${request.status.displayName}">Pending</span>
                 </div>
-                <div class="text-muted small">
+                <div class="text-muted small tabular-nums">
                     Submitted <span th:text="${#temporals.format(request.createdAt, 'dd MMM yyyy, HH:mm')}">14 Oct 2026, 10:30</span>
                 </div>
             </div>
@@ -49,7 +49,7 @@
                     </div>
                     <div class="col-12 col-sm-6">
                         <div class="meta-label">Request ID</div>
-                        <div class="meta-value text-muted" th:text="'#' + ${request.id}">#1</div>
+                        <div class="meta-value text-muted tabular-nums" th:text="'#' + ${request.id}">#1</div>
                     </div>
                 </div>
 
@@ -61,12 +61,12 @@
                     </div>
                     <div class="col-12 col-sm-4">
                         <div class="meta-label">Duration</div>
-                        <div class="meta-value text-primary"
-                             th:text="${request.daysRequested + (request.daysRequested == 1 ? ' calendar day' : ' calendar days')}">3 calendar days</div>
+                        <div class="meta-value text-primary tabular-nums"
+                             th:text="${request.daysRequested + (request.daysRequested == 1 ? ' day' : ' days')}">3 days</div>
                     </div>
                     <div class="col-12 col-sm-4">
                         <div class="meta-label">Date Range</div>
-                        <div class="meta-value">
+                        <div class="meta-value tabular-nums">
                             <span th:text="${request.startDate}">2026-10-20</span>
                             <span class="text-muted mx-1">&rarr;</span>
                             <span th:text="${request.endDate}">2026-10-22</span>
@@ -94,8 +94,8 @@
                             </div>
                             <div class="col-12 col-sm-6">
                                 <span class="small text-muted">Reviewed On:</span>
-                                <span class="small text-dark ms-1"
-                                      th:text="${request.reviewedAt != null ? #temporals.format(request.reviewedAt, 'dd MMM yyyy, HH:mm') : '&mdash;'}">14 Oct 2026</span>
+                                <span class="small text-dark ms-1 tabular-nums"
+                                      th:text="${request.reviewedAt != null ? #temporals.format(request.reviewedAt, 'dd MMM yyyy, HH:mm') : '—'}">14 Oct 2026</span>
                             </div>
                         </div>
                         <div>
@@ -120,8 +120,8 @@
                             </div>
                             <div class="col-12 col-sm-6">
                                 <span class="small text-muted">Cancelled On:</span>
-                                <span class="small text-dark ms-1"
-                                      th:text="${request.cancelledAt != null ? #temporals.format(request.cancelledAt, 'dd MMM yyyy, HH:mm') : '&mdash;'}">14 Oct 2026</span>
+                                <span class="small text-dark ms-1 tabular-nums"
+                                      th:text="${request.cancelledAt != null ? #temporals.format(request.cancelledAt, 'dd MMM yyyy, HH:mm') : '—'}">14 Oct 2026</span>
                             </div>
                         </div>
                         <div>
@@ -151,7 +151,10 @@
                         <!-- Cancellation button for PENDING or APPROVED (future dates) -->
                         <div th:if="${request.status.name() == 'PENDING' || (request.status.name() == 'APPROVED' && request.startDate.isAfter(T(java.time.LocalDate).now()))}">
                             <form th:action="@{'/leave-requests/' + ${request.id} + '/cancel'}" method="post"
-                                  onsubmit="return confirm('Are you sure you want to CANCEL this leave request? ' + (${request.status.name() == 'APPROVED'} ? 'Deducted days will be restored to your balance.' : ''));">
+                                  th:attr="data-confirm=${request.status.name() == 'APPROVED' ? 'Are you sure you want to cancel this approved leave request? Deducted days will be restored to your balance.' : 'Are you sure you want to cancel this pending leave request?'}"
+                                  data-confirm-title="Cancel Leave Request"
+                                  data-confirm-label="Cancel Request"
+                                  data-confirm-variant="danger">
                                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                                 <button type="submit" class="btn btn-danger btn-sm">
                                     Cancel Request

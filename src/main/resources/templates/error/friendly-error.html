@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,31 +8,35 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link th:href="@{/css/styles.css}" rel="stylesheet">
 </head>
+
 <body class="d-flex flex-column min-vh-100">
 
-<div th:replace="~{fragments/navbar :: navbar}"></div>
+    <div th:replace="~{fragments/navbar :: navbar}"></div>
 
-<main class="flex-grow-1 d-flex align-items-center py-5">
-    <div class="container text-center" style="max-width: 520px;">
-        <div class="content-card p-5">
-            <div class="meta-label text-muted mb-2">Notice</div>
-            <h1 class="h3 fw-bold mb-2 text-dark" th:text="${errorTitle != null ? errorTitle : 'Unexpected Condition'}">
-                Unexpected Condition
-            </h1>
-            <p class="text-muted small mb-4" th:text="${errorMessage != null ? errorMessage : 'The requested resource could not be found or processed.'}">
-                The requested resource could not be found or processed.
-            </p>
-            <div>
-                <a th:href="@{/dashboard-redirect}" class="btn btn-primary btn-sm px-4">
-                    Return to Dashboard
-                </a>
+    <main id="main-content" class="flex-grow-1 d-flex align-items-center py-5">
+        <div class="container text-center" style="max-width: 520px;">
+            <div class="content-card p-5">
+                <div class="meta-label text-muted mb-2">Notice</div>
+                <h1 class="h3 fw-bold mb-2 text-dark"
+                    th:text="${errorTitle != null ? errorTitle : 'Unexpected Condition'}">
+                    Unexpected Condition
+                </h1>
+                <p class="text-muted small mb-4"
+                    th:text="${errorMessage != null ? errorMessage : 'The requested resource could not be found or processed.'}">
+                    The requested resource could not be found or processed.
+                </p>
+                <div>
+                    <a th:href="@{/dashboard-redirect}" class="btn btn-primary btn-sm px-4">
+                        Return to Dashboard
+                    </a>
+                </div>
             </div>
         </div>
-    </div>
-</main>
+    </main>
 
-<div th:replace="~{fragments/footer :: footer}"></div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
+
 </html>

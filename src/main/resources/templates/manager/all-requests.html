@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,8 +11,8 @@
 
 <div th:replace="~{fragments/navbar :: navbar}"></div>
 
-<main class="py-4">
-    <div class="container-fluid px-lg-4">
+<main id="main-content" class="py-4">
+    <div class="container-fluid px-3 px-md-4">
 
         <!-- Alerts -->
         <div th:replace="~{fragments/alerts :: alerts}"></div>
@@ -26,77 +26,80 @@
                 </p>
             </div>
             <div>
-                <a th:href="@{/manager/dashboard}" class="btn btn-secondary btn-sm">
-                    &larr; Review Queue
+                <a th:href="@{/dashboard-redirect}" class="btn btn-secondary btn-sm">
+                    &larr; Back to Dashboard
                 </a>
             </div>
         </div>
 
         <!-- Search and Filter Form -->
         <div class="content-card mb-4 p-3">
-            <form th:action="@{/manager/requests}" method="get" class="row g-2 align-items-end">
-                <div class="col-12 col-md-3">
-                    <label class="form-label">Employee (Name / Email)</label>
-                    <input type="text" class="form-control form-control-sm" name="employeeQuery"
-                           placeholder="Search employee..." th:value="${criteria.employeeQuery}">
-                </div>
-                <div class="col-6 col-md-2">
-                    <label class="form-label">Leave Type</label>
-                    <select class="form-select form-select-sm" name="leaveType">
-                        <option value="">All Types</option>
-                        <option th:each="lt : ${leaveTypes}"
-                                th:value="${lt}"
-                                th:text="${lt.displayName}"
-                                th:selected="${criteria.leaveType == lt}">Annual</option>
-                    </select>
-                </div>
-                <div class="col-6 col-md-2">
-                    <label class="form-label">Status</label>
-                    <select class="form-select form-select-sm" name="status">
-                        <option value="">All Statuses</option>
-                        <option th:each="st : ${statuses}"
-                                th:value="${st}"
-                                th:text="${st.displayName}"
-                                th:selected="${criteria.status == st}">Pending</option>
-                    </select>
-                </div>
-                <div class="col-6 col-md-2">
-                    <label class="form-label">From Date</label>
-                    <input type="date" class="form-control form-control-sm" name="startDate"
-                           th:value="${criteria.startDate}">
-                </div>
-                <div class="col-6 col-md-2">
-                    <label class="form-label">To Date</label>
-                    <input type="date" class="form-control form-control-sm" name="endDate"
-                           th:value="${criteria.endDate}">
-                </div>
-                <div class="col-12 col-md-1 d-flex gap-1">
-                    <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
-                    <a th:href="@{/manager/requests}" class="btn btn-secondary btn-sm" title="Reset filters">Reset</a>
-                </div>
-            </form>
+            <search>
+                <form th:action="@{/manager/requests}" method="get" class="row g-2 align-items-end">
+                    <div class="col-12 col-md-3">
+                        <label for="filterEmployeeQuery" class="form-label">Employee (Name / Email)</label>
+                        <input id="filterEmployeeQuery" type="search" class="form-control form-control-sm" name="employeeQuery"
+                               placeholder="Search employee..." th:value="${criteria.employeeQuery}"
+                               autocorrect="off" autocapitalize="none" spellcheck="false">
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label for="filterLeaveType" class="form-label">Leave Type</label>
+                        <select id="filterLeaveType" class="form-select form-select-sm" name="leaveType">
+                            <option value="">All Types</option>
+                            <option th:each="lt : ${leaveTypes}"
+                                    th:value="${lt}"
+                                    th:text="${lt.displayName}"
+                                    th:selected="${criteria.leaveType == lt}">Annual</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label for="filterStatus" class="form-label">Status</label>
+                        <select id="filterStatus" class="form-select form-select-sm" name="status">
+                            <option value="">All Statuses</option>
+                            <option th:each="st : ${statuses}"
+                                    th:value="${st}"
+                                    th:text="${st.displayName}"
+                                    th:selected="${criteria.status == st}">Pending</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label for="filterStartDate" class="form-label">From Date</label>
+                        <input id="filterStartDate" type="date" class="form-control form-control-sm" name="startDate"
+                               th:value="${criteria.startDate}">
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label for="filterEndDate" class="form-label">To Date</label>
+                        <input id="filterEndDate" type="date" class="form-control form-control-sm" name="endDate"
+                               th:value="${criteria.endDate}">
+                    </div>
+                    <div class="col-12 col-md-1 d-flex gap-1">
+                        <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Filter</button>
+                        <a th:href="@{/manager/requests}" class="btn btn-secondary btn-sm">Reset</a>
+                    </div>
+                </form>
+            </search>
         </div>
 
         <!-- Request Records Table -->
-        <div class="app-table-wrapper">
+        <section class="app-table-wrapper" aria-labelledby="all-requests-heading">
             <div class="content-card-header">
-                <h2 class="h5 mb-0 fw-bold">Records</h2>
-                <span class="text-muted small" th:text="${requestPage.totalElements + ' total matching'}">0 total</span>
+                <h2 id="all-requests-heading" class="h5 mb-0 fw-bold">Records</h2>
+                <span class="text-muted small tabular-nums" th:text="${requestPage.totalElements + ' total matching'}">0 total</span>
             </div>
 
-            <div class="table-responsive">
+            <div class="app-table-scroll" tabindex="0" role="region" aria-labelledby="all-requests-heading">
                 <table class="app-table">
                     <thead>
                         <tr>
-                            <th style="width: 70px;">ID</th>
-                            <th>Employee</th>
-                            <th>Type</th>
-                            <th>Dates</th>
-                            <th>Days</th>
-                            <th>Status</th>
-                            <th>Submitted</th>
-                            <th>Reviewed / Cancelled</th>
-                            <th style="text-align: right; width: 90px;">Action</th>
+                            <th scope="col" style="width: 70px;">ID</th>
+                            <th scope="col">Employee</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Dates</th>
+                            <th scope="col">Days</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Submitted</th>
+                            <th scope="col">Reviewed / Cancelled</th>
+                            <th scope="col" style="text-align: right; width: 90px;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -111,22 +114,22 @@
                             </td>
                         </tr>
                         <tr th:each="req : ${requestPage.content}">
-                            <td class="text-muted fw-semibold" th:text="'#' + ${req.id}">#1</td>
+                            <td class="text-muted fw-semibold tabular-nums" th:text="'#' + ${req.id}">#1</td>
                             <td>
                                 <div class="fw-semibold text-dark" th:text="${req.employee.fullName}">Sarah Connor</div>
                                 <div class="text-muted small" th:text="${req.employee.email}">employee@leaveflow.com</div>
                             </td>
                             <td th:text="${req.leaveType.displayName}">Annual Leave</td>
-                            <td class="text-nowrap">
+                            <td class="text-nowrap tabular-nums">
                                 <span th:text="${req.startDate}">2026-10-20</span> &rarr; <span th:text="${req.endDate}">2026-10-22</span>
                             </td>
-                            <td class="fw-semibold text-dark" th:text="${req.daysRequested}">3</td>
+                            <td class="fw-semibold text-dark tabular-nums" th:text="${req.daysRequested}">3</td>
                             <td>
                                 <span class="status-tag"
                                       th:classappend="${#strings.toLowerCase(req.status.name())}"
                                       th:text="${req.status.displayName}">Approved</span>
                             </td>
-                            <td class="text-muted small" th:text="${#temporals.format(req.createdAt, 'dd MMM yyyy')}">14 Oct 2026</td>
+                            <td class="text-muted small tabular-nums" th:text="${#temporals.format(req.createdAt, 'dd MMM yyyy')}">14 Oct 2026</td>
                             <td class="text-muted small">
                                 <span th:if="${req.reviewedBy != null}"
                                       th:text="${req.reviewedBy.fullName + ' on ' + #temporals.format(req.reviewedAt, 'dd MMM')}">Alex Vance</span>
@@ -146,7 +149,7 @@
 
             <!-- Pagination Bar -->
             <div th:if="${requestPage.totalPages > 1}" class="p-3 d-flex justify-content-between align-items-center border-top">
-                <span class="small text-muted"
+                <span class="small text-muted tabular-nums"
                       th:text="'Page ' + (${requestPage.number + 1}) + ' of ' + ${requestPage.totalPages}">
                     Page 1 of 5
                 </span>
@@ -163,7 +166,7 @@
                     </a>
                 </div>
             </div>
-        </div>
+        </section>
 
     </div>
 </main>

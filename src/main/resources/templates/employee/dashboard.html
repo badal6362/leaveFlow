@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
@@ -12,7 +12,7 @@
 
 <div th:replace="~{fragments/navbar :: navbar}"></div>
 
-<main class="py-4">
+<main id="main-content" class="py-4">
     <div class="container-fluid px-3 px-md-4">
 
         <!-- Alerts -->
@@ -23,19 +23,19 @@
             <div>
                 <h1 class="page-title">My dashboard</h1>
                 <p class="page-subtitle">
-                    Welcome back, <span th:text="${user != null ? user.fullName : #authentication.name}">Employee</span>. View your current leave allowances and recent requests.
+                    Welcome back, <span class="fw-semibold text-dark" th:text="${user != null ? user.fullName : #authentication.name}">Employee</span>. View your leave allowances and request history.
                 </p>
             </div>
             <div>
                 <a th:href="@{/leave-requests/new}" class="btn btn-primary">
-                    Apply for leave
+                    + Apply for leave
                 </a>
             </div>
         </div>
 
         <!-- Leave Balance Panels -->
-        <div class="mb-4">
-            <h2 class="h5 mb-3 text-secondary fw-semibold">Leave balances</h2>
+        <section class="mb-4" aria-labelledby="balances-heading">
+            <h2 id="balances-heading" class="h5 mb-3 text-secondary fw-semibold">Leave balances</h2>
             <div class="row g-3">
                 <div th:each="b : ${balances}" class="col-12 col-sm-6 col-lg-3">
                     <div class="balance-card">
@@ -46,9 +46,18 @@
                                 <span class="balance-card-unit">days left</span>
                             </div>
                         </div>
-                        <div class="balance-card-breakdown">
-                            <span>Allocated: <strong th:text="${b.allocatedDays}">0</strong></span>
-                            <span>Used: <strong th:text="${b.usedDays}">0</strong></span>
+                        <div>
+                            <div class="balance-progress" role="progressbar"
+                                 th:attr="aria-valuenow=${b.usagePercentage}, aria-label=${b.displayName + ' usage'}"
+                                 aria-valuemin="0" aria-valuemax="100">
+                                <div class="balance-progress-bar"
+                                     th:classappend="${b.usagePercentage >= 95 ? 'full' : (b.usagePercentage >= 75 ? 'high' : '')}"
+                                     th:style="${'width: ' + b.usagePercentage + '%'}"></div>
+                            </div>
+                            <div class="balance-card-breakdown">
+                                <span>Allocated: <strong th:text="${b.allocatedDays}">0</strong></span>
+                                <span>Used: <strong th:text="${b.usedDays}">0</strong></span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -60,59 +69,59 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
 
         <!-- Request History Table -->
-        <div class="content-card">
+        <section class="app-table-wrapper" aria-labelledby="request-history-heading">
             <div class="content-card-header">
-                <div>
-                    <h2 class="h5 mb-0">Request history</h2>
-                </div>
-                <div class="text-muted small">
+                <h2 id="request-history-heading" class="h5 mb-0">Request history</h2>
+                <div class="text-muted small tabular-nums">
                     <span th:text="${#lists.size(requests)}">0</span> total requests
                 </div>
             </div>
 
-            <div class="table-responsive">
+            <div class="app-table-scroll" tabindex="0" role="region" aria-labelledby="request-history-heading">
                 <table class="app-table">
                     <thead>
                         <tr>
-                            <th style="width: 80px;">ID</th>
-                            <th>Leave type</th>
-                            <th>Dates</th>
-                            <th>Duration</th>
-                            <th>Status</th>
-                            <th>Manager comment</th>
-                            <th>Submitted</th>
-                            <th style="text-align: right; width: 100px;">Action</th>
+                            <th scope="col" style="width: 80px;">ID</th>
+                            <th scope="col">Leave type</th>
+                            <th scope="col">Dates</th>
+                            <th scope="col">Duration</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Manager comment</th>
+                            <th scope="col">Submitted</th>
+                            <th scope="col" style="text-align: right; width: 100px;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         <!-- Empty State -->
                         <tr th:if="${#lists.isEmpty(requests)}">
-                            <td colspan="8" class="empty-state">
-                                <div class="empty-state-title">No leave requests yet</div>
-                                <div class="empty-state-text">
-                                    When you submit time-off requests, their review status and manager responses will be tracked here.
+                            <td colspan="8" class="p-0">
+                                <div class="empty-state">
+                                    <div class="empty-state-title">No leave requests yet</div>
+                                    <div class="empty-state-text">
+                                        When you submit time-off requests, their review status and manager responses will be tracked here.
+                                    </div>
+                                    <a th:href="@{/leave-requests/new}" class="btn btn-secondary btn-sm">
+                                        Submit your first request
+                                    </a>
                                 </div>
-                                <a th:href="@{/leave-requests/new}" class="btn btn-secondary btn-sm">
-                                    Submit your first request
-                                </a>
                             </td>
                         </tr>
 
                         <!-- Rows -->
                         <tr th:each="req : ${requests}">
-                            <td class="text-muted" th:text="'#' + ${req.id}">#1</td>
+                            <td class="text-muted tabular-nums" th:text="'#' + ${req.id}">#1</td>
                             <td>
                                 <span class="fw-semibold text-dark" th:text="${req.leaveType.displayName}">Annual Leave</span>
                             </td>
-                            <td>
+                            <td class="text-nowrap tabular-nums">
                                 <span th:text="${req.startDate}">2026-10-20</span>
                                 <span class="text-muted">&ndash;</span>
                                 <span th:text="${req.endDate}">2026-10-22</span>
                             </td>
-                            <td>
+                            <td class="tabular-nums">
                                 <span th:text="${req.daysRequested + (req.daysRequested == 1 ? ' day' : ' days')}">3 days</span>
                             </td>
                             <td>
@@ -122,9 +131,9 @@
                             </td>
                             <td style="max-width: 260px;">
                                 <span class="text-truncate d-block text-muted small"
-                                      th:text="${req.managerComment != null && !req.managerComment.isBlank() ? req.managerComment : '&mdash;'}">&mdash;</span>
+                                      th:text="${req.managerComment != null && !req.managerComment.isBlank() ? req.managerComment : '—'}">&mdash;</span>
                             </td>
-                            <td class="text-muted small"
+                            <td class="text-muted small text-nowrap tabular-nums"
                                 th:text="${#temporals.format(req.createdAt, 'dd MMM yyyy')}">14 Oct 2026</td>
                             <td style="text-align: right;">
                                 <a th:href="@{'/leave-requests/' + ${req.id}}" class="btn btn-secondary btn-sm">
@@ -135,7 +144,7 @@
                     </tbody>
                 </table>
             </div>
-        </div>
+        </section>
 
     </div>
 </main>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,8 +11,8 @@
 
 <div th:replace="~{fragments/navbar :: navbar}"></div>
 
-<main class="py-4">
-    <div class="container-fluid px-lg-4">
+<main id="main-content" class="py-4">
+    <div class="container-fluid px-3 px-md-4">
 
         <!-- Alerts -->
         <div th:replace="~{fragments/alerts :: alerts}"></div>
@@ -26,29 +26,29 @@
                 </p>
             </div>
             <div>
-                <a th:href="@{/manager/dashboard}" class="btn btn-secondary btn-sm">
+                <a th:href="@{/dashboard-redirect}" class="btn btn-secondary btn-sm">
                     &larr; Back to Dashboard
                 </a>
             </div>
         </div>
 
         <!-- Audit Table -->
-        <div class="app-table-wrapper">
+        <section class="app-table-wrapper" aria-labelledby="audit-events-heading">
             <div class="content-card-header">
-                <h2 class="h5 mb-0 fw-bold">Audit Events</h2>
-                <span class="text-muted small" th:text="${auditPage.totalElements + ' recorded events'}">0 events</span>
+                <h2 id="audit-events-heading" class="h5 mb-0 fw-bold">Audit Events</h2>
+                <span class="text-muted small tabular-nums" th:text="${auditPage.totalElements + ' recorded events'}">0 events</span>
             </div>
 
-            <div class="table-responsive">
+            <div class="app-table-scroll" tabindex="0" role="region" aria-labelledby="audit-events-heading">
                 <table class="app-table">
                     <thead>
                         <tr>
-                            <th style="width: 110px;">Event ID</th>
-                            <th>Timestamp</th>
-                            <th>Actor</th>
-                            <th>Action</th>
-                            <th>Target Entity</th>
-                            <th>Details</th>
+                            <th scope="col" style="width: 110px;">Event ID</th>
+                            <th scope="col">Timestamp</th>
+                            <th scope="col">Actor</th>
+                            <th scope="col">Action</th>
+                            <th scope="col">Target Entity</th>
+                            <th scope="col">Details</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -66,7 +66,7 @@
                             <td>
                                 <code class="small text-muted" th:text="${#strings.substring(ev.eventId, 0, 8)} + '...'">uuid</code>
                             </td>
-                            <td class="text-nowrap small text-muted"
+                            <td class="text-nowrap small text-muted tabular-nums"
                                 th:text="${#temporals.format(ev.timestamp, 'yyyy-MM-dd HH:mm:ss')}">2026-10-14 10:00:00</td>
                             <td>
                                 <div class="fw-semibold text-dark small" th:text="${ev.actorEmail}">user@leaveflow.com</div>
@@ -89,7 +89,7 @@
 
             <!-- Pagination Bar -->
             <div th:if="${auditPage.totalPages > 1}" class="p-3 d-flex justify-content-between align-items-center border-top">
-                <span class="small text-muted"
+                <span class="small text-muted tabular-nums"
                       th:text="'Page ' + (${auditPage.number + 1}) + ' of ' + ${auditPage.totalPages}">
                     Page 1 of 5
                 </span>
@@ -106,7 +106,7 @@
                     </a>
                 </div>
             </div>
-        </div>
+        </section>
 
     </div>
 </main>

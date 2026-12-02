@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,22 +11,22 @@
 
 <div th:replace="~{fragments/navbar :: navbar}"></div>
 
-<main class="py-4">
+<main id="main-content" class="py-4">
     <div class="container" style="max-width: 820px;">
 
         <!-- Alerts -->
         <div th:replace="~{fragments/alerts :: alerts}"></div>
 
         <!-- Breadcrumb -->
-        <nav class="app-breadcrumb" aria-label="breadcrumb">
+        <nav class="app-breadcrumb" aria-label="Breadcrumb">
             <a th:href="@{/manager/dashboard}">Manager Dashboard</a>
-            <span class="app-breadcrumb-separator">/</span>
+            <span class="app-breadcrumb-separator" aria-hidden="true">/</span>
             <span class="text-dark fw-medium" th:text="'Review Request #' + ${request.id}">Review Request #1</span>
         </nav>
 
         <div class="content-card mb-4">
             <!-- Header -->
-            <div class="content-card-header">
+            <div class="content-card-header flex-wrap">
                 <div>
                     <h1 class="h4 mb-0 fw-bold" th:text="'Review Leave Request #' + ${request.id}">Review Leave Request #1</h1>
                     <div class="text-muted small mt-1">
@@ -39,6 +39,21 @@
             </div>
 
             <div class="content-card-body">
+                <!-- Team Absence Conflict Warning Alert -->
+                <div class="alert alert-warning border-warning shadow-sm mb-4" role="region" aria-label="Staffing Conflict Warning"
+                     th:if="${teamConflicts != null and not #lists.isEmpty(teamConflicts)}">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <strong>Staffing Conflict Warning:</strong>
+                        <span class="small" th:text="${#lists.size(teamConflicts) + ' other member(s) of ' + (request.employee.department != null ? request.employee.department : 'the department') + ' are already on approved leave during these dates:'}">Warning</span>
+                    </div>
+                    <ul class="mb-0 small ps-3 mt-1">
+                        <li th:each="c : ${teamConflicts}">
+                            <strong th:text="${c.employee.fullName}">Teammate</strong>:
+                            <span th:text="${#temporals.format(c.startDate, 'dd MMM') + ' — ' + #temporals.format(c.endDate, 'dd MMM yyyy') + ' (' + c.leaveType.displayName + ', ' + c.daysRequested + ' days)'}">Dates</span>
+                        </li>
+                    </ul>
+                </div>
+
                 <!-- Two-Column Overview -->
                 <div class="row g-3 mb-4">
                     <div class="col-12 col-md-6">
@@ -46,7 +61,7 @@
                             <div class="meta-label mb-2">Employee Information</div>
                             <div class="meta-value" th:text="${request.employee.fullName}">Sarah Connor</div>
                             <div class="small text-muted mb-2" th:text="${request.employee.email}">employee@leaveflow.com</div>
-                            <div class="small text-muted">
+                            <div class="small text-muted tabular-nums">
                                 Submitted: <span class="text-dark" th:text="${#temporals.format(request.createdAt, 'dd MMM yyyy, HH:mm')}">14 Oct 2026, 11:20</span>
                             </div>
                         </div>
@@ -61,13 +76,13 @@
                             </div>
                             <div class="d-flex justify-content-between mb-1 small">
                                 <span class="text-muted">Dates:</span>
-                                <span class="fw-medium text-dark">
+                                <span class="fw-medium text-dark tabular-nums">
                                     <span th:text="${request.startDate}">2026-10-25</span> &rarr; <span th:text="${request.endDate}">2026-10-26</span>
                                 </span>
                             </div>
                             <div class="d-flex justify-content-between small">
                                 <span class="text-muted">Duration:</span>
-                                <span class="fw-bold text-primary"
+                                <span class="fw-bold text-primary tabular-nums"
                                       th:text="${request.daysRequested + (request.daysRequested == 1 ? ' day' : ' days')}">2 days</span>
                             </div>
                         </div>
@@ -76,7 +91,7 @@
 
                 <!-- Employee Balance Status Panel -->
                 <div class="content-card mb-4" th:if="${balance != null}">
-                    <div class="content-card-header py-2" style="background-color: #fafbfc;">
+                    <div class="content-card-header py-2" style="background-color: var(--lf-surface-muted);">
                         <span class="meta-label mb-0">
                             Current Balance &mdash; <span th:text="${request.leaveType.displayName}">Annual Leave</span>
                         </span>
@@ -85,15 +100,15 @@
                         <div class="row text-center g-2">
                             <div class="col-4 border-end">
                                 <div class="meta-label">Allocated</div>
-                                <div class="h5 fw-bold text-dark mb-0" th:text="${balance.allocatedDays + ' days'}">20 days</div>
+                                <div class="h5 fw-bold text-dark mb-0 tabular-nums" th:text="${balance.allocatedDays + ' days'}">20 days</div>
                             </div>
                             <div class="col-4 border-end">
                                 <div class="meta-label">Used to Date</div>
-                                <div class="h5 fw-bold text-muted mb-0" th:text="${balance.usedDays + ' days'}">2 days</div>
+                                <div class="h5 fw-bold text-muted mb-0 tabular-nums" th:text="${balance.usedDays + ' days'}">2 days</div>
                             </div>
                             <div class="col-4">
                                 <div class="meta-label">Remaining</div>
-                                <div class="h5 fw-bold mb-0"
+                                <div class="h5 fw-bold mb-0 tabular-nums"
                                      th:classappend="${balance.remainingDays >= request.daysRequested ? 'text-success' : 'text-danger'}"
                                      th:text="${balance.remainingDays + ' days'}">
                                     18 days
@@ -102,7 +117,7 @@
                         </div>
 
                         <!-- Insufficient Balance Warning -->
-                        <div th:if="${balance.remainingDays < request.daysRequested}" class="app-alert app-alert-danger mt-3 mb-0">
+                        <div th:if="${balance.remainingDays < request.daysRequested}" class="app-alert app-alert-danger mt-3 mb-0" role="alert">
                             <span>
                                 <strong>Insufficient Balance:</strong> Employee has <strong><span th:text="${balance.remainingDays}">0</span> days</strong> remaining, but requested <strong><span th:text="${request.daysRequested}">2</span> days</strong>.
                             </span>
@@ -126,8 +141,9 @@
                             Review Comment <span class="text-muted fw-normal">(Optional, recorded in request history)</span>
                         </label>
                         <textarea id="managerComment" class="form-control" rows="3" maxlength="500"
-                                  placeholder="Add an optional comment or explanation for the employee..."></textarea>
-                        <div class="text-muted text-end mt-1" style="font-size: 0.75rem;">
+                                  placeholder="Add an optional comment or explanation for the employee..."
+                                  aria-describedby="commentCharCount"></textarea>
+                        <div id="commentCharCount" class="text-muted text-end mt-1 tabular-nums" style="font-size: 0.75rem;">
                             <span id="charCount">0</span>/500 characters
                         </div>
                     </div>
@@ -140,7 +156,10 @@
                         <div class="d-flex gap-2">
                             <!-- Reject Form -->
                             <form th:action="@{'/manager/requests/' + ${request.id} + '/reject'}" method="post" id="rejectForm"
-                                  onsubmit="return confirmAction('REJECT', 'Are you sure you want to REJECT this leave request?');">
+                                  data-confirm="Are you sure you want to reject this leave request? No leave balance will be deducted."
+                                  data-confirm-title="Reject Leave Request"
+                                  data-confirm-label="Reject Request"
+                                  data-confirm-variant="danger">
                                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                                 <input type="hidden" name="managerComment" id="rejectComment" />
                                 <button type="submit" class="btn btn-danger btn-sm px-3" id="rejectBtn">
@@ -150,7 +169,10 @@
 
                             <!-- Approve Form -->
                             <form th:action="@{'/manager/requests/' + ${request.id} + '/approve'}" method="post" id="approveForm"
-                                  onsubmit="return confirmAction('APPROVE', 'Are you sure you want to APPROVE this leave request? ' + [[${request.daysRequested}]] + ' days will be deducted from balance.');">
+                                  th:attr="data-confirm=${'Are you sure you want to approve this leave request? ' + request.daysRequested + ' day(s) will be deducted from the employee balance.'}"
+                                  data-confirm-title="Approve Leave Request"
+                                  data-confirm-label="Approve Request"
+                                  data-confirm-variant="primary">
                                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                                 <input type="hidden" name="managerComment" id="approveComment" />
                                 <button type="submit" class="btn btn-primary btn-sm px-3" id="approveBtn"
@@ -172,29 +194,24 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-    const commentInput = document.getElementById('managerComment');
-    const charCount = document.getElementById('charCount');
+    (function () {
+        const commentInput = document.getElementById('managerComment');
+        const charCount = document.getElementById('charCount');
+        const approveComment = document.getElementById('approveComment');
+        const rejectComment = document.getElementById('rejectComment');
 
-    if (commentInput && charCount) {
-        commentInput.addEventListener('input', function() {
-            charCount.textContent = this.value.length;
-        });
-    }
+        function syncComment() {
+            const val = commentInput ? commentInput.value.trim() : '';
+            if (approveComment) approveComment.value = val;
+            if (rejectComment) rejectComment.value = val;
+            if (charCount && commentInput) charCount.textContent = commentInput.value.length;
+        }
 
-    function confirmAction(actionType, message) {
-        if (!confirm(message)) {
-            return false;
+        if (commentInput) {
+            commentInput.addEventListener('input', syncComment);
+            syncComment();
         }
-        const comment = commentInput.value.trim();
-        if (actionType === 'APPROVE') {
-            document.getElementById('approveComment').value = comment;
-            document.getElementById('approveBtn').disabled = true;
-        } else {
-            document.getElementById('rejectComment').value = comment;
-            document.getElementById('rejectBtn').disabled = true;
-        }
-        return true;
-    }
+    })();
 </script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,8 +11,8 @@
 
 <div th:replace="~{fragments/navbar :: navbar}"></div>
 
-<main class="py-4">
-    <div class="container-fluid px-lg-4">
+<main id="main-content" class="py-4">
+    <div class="container-fluid px-3 px-md-4">
 
         <!-- Alerts -->
         <div th:replace="~{fragments/alerts :: alerts}"></div>
@@ -25,38 +25,35 @@
                     Review and action pending leave requests across your team.
                 </p>
             </div>
-            <div>
-                <span class="counter-badge"
+            <div class="d-flex align-items-center gap-2">
+                <span class="counter-badge tabular-nums"
                       th:text="${#lists.size(pendingRequests) + ' Pending Approval'}">
                     0 Pending Approval
                 </span>
+                <a th:href="@{/manager/requests}" class="btn btn-secondary btn-sm">All Requests</a>
             </div>
         </div>
 
         <!-- Pending Requests Table Section -->
-        <div class="app-table-wrapper">
+        <section class="app-table-wrapper" aria-labelledby="pending-queue-heading">
             <div class="content-card-header">
-                <div>
-                    <h2 class="h5 mb-0 fw-bold">Pending Review Queue</h2>
-                </div>
-                <div class="text-muted small">
-                    Requires action
-                </div>
+                <h2 id="pending-queue-heading" class="h5 mb-0 fw-bold">Pending Review Queue</h2>
+                <span class="text-muted small">Requires action</span>
             </div>
 
-            <div class="table-responsive">
+            <div class="app-table-scroll" tabindex="0" role="region" aria-labelledby="pending-queue-heading">
                 <table class="app-table">
                     <thead>
                         <tr>
-                            <th style="width: 80px;">ID</th>
-                            <th>Employee</th>
-                            <th>Leave Type</th>
-                            <th>Dates</th>
-                            <th>Days</th>
-                            <th>Available Balance</th>
-                            <th>Reason</th>
-                            <th>Submitted</th>
-                            <th style="text-align: right; width: 100px;">Action</th>
+                            <th scope="col" style="width: 80px;">ID</th>
+                            <th scope="col">Employee</th>
+                            <th scope="col">Leave Type</th>
+                            <th scope="col">Dates</th>
+                            <th scope="col">Days</th>
+                            <th scope="col">Available Balance</th>
+                            <th scope="col">Reason</th>
+                            <th scope="col">Submitted</th>
+                            <th scope="col" style="text-align: right; width: 100px;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -74,7 +71,7 @@
 
                         <!-- Pending Rows -->
                         <tr th:each="req : ${pendingRequests}">
-                            <td class="text-muted fw-semibold" th:text="'#' + ${req.id}">#1</td>
+                            <td class="text-muted fw-semibold tabular-nums" th:text="'#' + ${req.id}">#1</td>
                             <td>
                                 <div class="fw-semibold text-dark" th:text="${req.employee.fullName}">Sarah Connor</div>
                                 <div class="text-muted" style="font-size: 0.75rem;" th:text="${req.employee.email}">employee@leaveflow.com</div>
@@ -82,16 +79,16 @@
                             <td>
                                 <span class="fw-medium text-dark" th:text="${req.leaveType.displayName}">Annual Leave</span>
                             </td>
-                            <td class="text-nowrap">
+                            <td class="text-nowrap tabular-nums">
                                 <span th:text="${req.startDate}">2026-10-25</span>
                                 <span class="text-muted mx-1">&rarr;</span>
                                 <span th:text="${req.endDate}">2026-10-26</span>
                             </td>
-                            <td>
+                            <td class="tabular-nums">
                                 <span class="fw-semibold text-dark"
                                       th:text="${req.daysRequested + (req.daysRequested == 1 ? ' day' : ' days')}">2 days</span>
                             </td>
-                            <td>
+                            <td class="tabular-nums">
                                 <span th:with="rem=${remainingBalances.get(req.id)}">
                                     <span th:if="${rem >= req.daysRequested}"
                                           class="text-success small fw-medium"
@@ -100,7 +97,6 @@
                                     </span>
                                     <span th:if="${rem < req.daysRequested}"
                                           class="text-danger small fw-semibold"
-                                          title="Requested duration exceeds remaining balance"
                                           th:text="${rem + ' days (insufficient)'}">
                                         0 days (insufficient)
                                     </span>
@@ -110,7 +106,7 @@
                                 <span class="text-truncate d-inline-block text-muted small" style="max-width: 250px;"
                                       th:text="${req.reason}">Personal administrative leave</span>
                             </td>
-                            <td class="text-muted text-nowrap small"
+                            <td class="text-muted text-nowrap small tabular-nums"
                                 th:text="${#temporals.format(req.createdAt, 'dd MMM yyyy, HH:mm')}">14 Oct 2026, 10:30</td>
                             <td style="text-align: right;">
                                 <a th:href="@{'/manager/requests/' + ${req.id} + '/review'}"
@@ -122,7 +118,7 @@
                     </tbody>
                 </table>
             </div>
-        </div>
+        </section>
 
     </div>
 </main>

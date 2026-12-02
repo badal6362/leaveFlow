@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,8 +12,8 @@
 
 <div th:replace="~{fragments/navbar :: navbar}"></div>
 
-<main class="py-4">
-    <div class="container" style="max-width: 950px;">
+<main id="main-content" class="py-4">
+    <div class="container" style="max-width: 960px;">
 
         <!-- Alerts -->
         <div th:replace="~{fragments/alerts :: alerts}"></div>
@@ -22,11 +23,11 @@
             <div>
                 <h1 class="page-title">Leave Policies</h1>
                 <p class="page-subtitle">
-                    Configure baseline allocation allowances, weekend rules, and maximum durations by leave category.
+                    Configure baseline allocation allowances, weekend &amp; holiday exclusions, and maximum durations by leave category.
                 </p>
             </div>
             <div>
-                <a th:href="@{/manager/dashboard}" class="btn btn-secondary btn-sm">
+                <a th:href="@{/dashboard-redirect}" class="btn btn-secondary btn-sm">
                     &larr; Back to Dashboard
                 </a>
             </div>
@@ -40,7 +41,7 @@
                         <div class="content-card-header">
                             <div>
                                 <h2 class="h5 mb-0 fw-bold" th:text="${policy.leaveType.displayName}">Annual Leave</h2>
-                                <span class="small text-muted" th:text="${policy.leaveType}">ANNUAL</span>
+                                <span class="small text-muted font-monospace" th:text="${policy.leaveType}">ANNUAL</span>
                             </div>
                             <span class="status-tag"
                                   th:classappend="${policy.active ? 'approved' : 'rejected'}"
@@ -50,28 +51,32 @@
                         <div class="content-card-body">
                             <p class="small text-muted mb-3" th:text="${policy.description}">Description</p>
 
-                            <div class="summary-panel mb-3">
+                            <div class="summary-panel">
                                 <div class="d-flex justify-content-between mb-2 small">
                                     <span class="text-muted">Default Allocation:</span>
-                                    <strong class="text-dark" th:text="${policy.defaultAllocatedDays + ' days / year'}">20 days / year</strong>
+                                    <strong class="text-dark tabular-nums" th:text="${policy.defaultAllocatedDays + ' days / year'}">20 days / year</strong>
                                 </div>
                                 <div class="d-flex justify-content-between mb-2 small">
                                     <span class="text-muted">Weekend Policy:</span>
                                     <strong class="text-dark" th:text="${policy.excludeWeekends ? 'Excludes Sat/Sun (Working days)' : 'Calendar days (Inclusive)'}">Calendar days</strong>
                                 </div>
+                                <div class="d-flex justify-content-between mb-2 small">
+                                    <span class="text-muted">Public Holiday Policy:</span>
+                                    <strong class="text-dark" th:text="${policy.excludeHolidays ? 'Excludes public holidays' : 'Includes public holidays'}">Includes holidays</strong>
+                                </div>
                                 <div class="d-flex justify-content-between small">
                                     <span class="text-muted">Max Consecutive Days:</span>
-                                    <strong class="text-dark" th:text="${policy.maxConsecutiveDays != null ? policy.maxConsecutiveDays + ' days' : 'No limit'}">14 days</strong>
+                                    <strong class="text-dark tabular-nums" th:text="${policy.maxConsecutiveDays != null ? policy.maxConsecutiveDays + ' days' : 'No limit'}">14 days</strong>
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     <!-- Edit Form Accordion / Collapse -->
-                    <div class="p-3 border-top bg-light rounded-bottom">
+                    <div class="p-3 border-top bg-light">
                         <button class="btn btn-secondary btn-sm w-100" type="button"
-                                th:data-bs-toggle="'collapse'"
-                                th:data-bs-target="'#editPolicy' + ${policy.id}">
+                                th:attr="data-bs-toggle='collapse', data-bs-target='#editPolicy' + ${policy.id}, aria-controls='editPolicy' + ${policy.id}"
+                                aria-expanded="false">
                             Edit Policy Parameters
                         </button>
 
@@ -80,20 +85,23 @@
                                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
                                 <div class="mb-2">
-                                    <label class="form-label">Default Annual Days</label>
+                                    <label class="form-label" th:for="'alloc' + ${policy.id}">Default Annual Days</label>
                                     <input type="number" class="form-control form-control-sm" name="defaultAllocatedDays"
+                                           th:id="'alloc' + ${policy.id}"
                                            min="1" max="365" th:value="${policy.defaultAllocatedDays}" required />
                                 </div>
 
                                 <div class="mb-2">
-                                    <label class="form-label">Max Consecutive Days</label>
+                                    <label class="form-label" th:for="'maxDays' + ${policy.id}">Max Consecutive Days</label>
                                     <input type="number" class="form-control form-control-sm" name="maxConsecutiveDays"
+                                           th:id="'maxDays' + ${policy.id}"
                                            min="1" max="365" th:value="${policy.maxConsecutiveDays}" />
                                 </div>
 
                                 <div class="mb-2">
-                                    <label class="form-label">Description</label>
+                                    <label class="form-label" th:for="'desc' + ${policy.id}">Description</label>
                                     <input type="text" class="form-control form-control-sm" name="description"
+                                           th:id="'desc' + ${policy.id}"
                                            th:value="${policy.description}" required />
                                 </div>
 
@@ -102,6 +110,14 @@
                                            th:id="'weekend' + ${policy.id}" th:checked="${policy.excludeWeekends}" />
                                     <label class="form-check-label small" th:for="'weekend' + ${policy.id}">
                                         Exclude weekends (working days only)
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" name="excludeHolidays" value="true"
+                                           th:id="'holiday' + ${policy.id}" th:checked="${policy.excludeHolidays}" />
+                                    <label class="form-check-label small" th:for="'holiday' + ${policy.id}">
+                                        Exclude configured public holidays
                                     </label>
                                 </div>
 

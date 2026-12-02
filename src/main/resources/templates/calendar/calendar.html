@@ -1,100 +1,63 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Team Leave Calendar - LeaveFlow</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link th:href="@{/css/styles.css}" rel="stylesheet">
-    <style>
-        .calendar-grid {
-            display: grid;
-            grid-template-columns: repeat(7, minmax(0, 1fr));
-            gap: 1px;
-            background-color: var(--lf-border);
-            border: 1px solid var(--lf-border);
-            border-radius: var(--lf-radius);
-            overflow: hidden;
-        }
-        .calendar-day-header {
-            background-color: #f8fafc;
-            padding: 0.625rem;
-            text-align: center;
-            font-size: 0.75rem;
-            font-weight: 600;
-            color: var(--lf-text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-        }
-        .calendar-cell {
-            background-color: #ffffff;
-            min-height: 90px;
-            padding: 0.4rem;
-            display: flex;
-            flex-direction: column;
-            transition: background-color 0.1s ease;
-        }
-        .calendar-cell.empty {
-            background-color: #fafbfc;
-        }
-        .calendar-date-number {
-            font-size: 0.75rem;
-            font-weight: 600;
-            color: var(--lf-text-muted);
-            margin-bottom: 0.25rem;
-        }
-        .calendar-leave-chip {
-            font-size: 0.6875rem;
-            padding: 0.15rem 0.35rem;
-            border-radius: 3px;
-            background-color: var(--lf-primary-subtle);
-            color: var(--lf-primary);
-            border: 1px solid var(--lf-primary-border);
-            margin-bottom: 0.2rem;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            display: block;
-            text-decoration: none;
-        }
-        .calendar-leave-chip:hover {
-            background-color: #dbeafe;
-        }
-    </style>
 </head>
 <body>
 
 <div th:replace="~{fragments/navbar :: navbar}"></div>
 
-<main class="py-4">
-    <div class="container-fluid px-3 px-md-4" style="max-width: 1100px;">
+<main id="main-content" class="py-4">
+    <div class="container-fluid px-3 px-md-4" style="max-width: 1140px;">
 
         <!-- Alerts -->
         <div th:replace="~{fragments/alerts :: alerts}"></div>
 
-        <!-- Header with Month Switcher -->
-        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-4 gap-3">
+        <!-- Header with Month Switcher & Department Filter -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
             <div>
-                <h1 class="page-title">Team Leave Calendar</h1>
-                <p class="page-subtitle">
-                    View approved absences across the organization to plan capacity and coordinate handoffs.
+                <h1 class="page-title mb-1">Workforce Leave &amp; Holiday Calendar</h1>
+                <p class="page-subtitle mb-0">
+                    Approved absences and official company holidays across departments.
                 </p>
             </div>
-            <div class="d-flex align-items-center gap-2">
-                <a th:href="@{/calendar(year=${prevYear}, month=${prevMonth})}"
-                   class="btn btn-secondary btn-sm" title="Previous Month">
-                    &larr; Prev
-                </a>
-                <span class="fw-bold px-2 text-dark" th:text="${monthName + ' ' + currentYear}">October 2026</span>
-                <a th:href="@{/calendar(year=${nextYear}, month=${nextMonth})}"
-                   class="btn btn-secondary btn-sm" title="Next Month">
-                    Next &rarr;
-                </a>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <!-- Department filter -->
+                <search>
+                    <form th:action="@{/calendar}" method="get" class="d-flex align-items-center gap-2">
+                        <input type="hidden" name="year" th:value="${currentYear}" />
+                        <input type="hidden" name="month" th:value="${currentMonth}" />
+                        <label for="calendarDepartment" class="visually-hidden">Filter by department</label>
+                        <select id="calendarDepartment" name="department" class="form-select form-select-sm" aria-label="Filter by department">
+                            <option value="">All Departments</option>
+                            <option th:each="dept : ${departments}" th:value="${dept}" th:text="${dept}"
+                                    th:selected="${dept == selectedDepartment}">Engineering</option>
+                        </select>
+                        <button type="submit" class="btn btn-secondary btn-sm">Apply</button>
+                    </form>
+                </search>
+
+                <div class="d-flex align-items-center gap-1">
+                    <a th:href="@{/calendar(year=${prevYear}, month=${prevMonth}, department=${selectedDepartment})}"
+                       class="btn btn-secondary btn-sm">
+                        &larr; Prev
+                    </a>
+                    <span class="fw-bold px-2 text-dark tabular-nums"
+                          th:text="${#strings.capitalize(#strings.toLowerCase(monthName)) + ' ' + currentYear}">October 2026</span>
+                    <a th:href="@{/calendar(year=${nextYear}, month=${nextMonth}, department=${selectedDepartment})}"
+                       class="btn btn-secondary btn-sm">
+                        Next &rarr;
+                    </a>
+                </div>
             </div>
         </div>
 
         <!-- Calendar Month Grid -->
-        <div class="content-card mb-4">
+        <div class="content-card mb-4" th:with="today=${T(java.time.LocalDate).now()}">
             <div class="calendar-grid">
                 <!-- Days of week -->
                 <div class="calendar-day-header">Mon</div>
@@ -105,14 +68,28 @@
                 <div class="calendar-day-header">Sat</div>
                 <div class="calendar-day-header">Sun</div>
 
-                <!-- Empty leading cells before month starts (startDayOfWeek: 1=Mon, 7=Sun) -->
+                <!-- Empty leading cells before month starts -->
                 <div th:if="${startDayOfWeek > 1}"
                      th:each="i : ${#numbers.sequence(1, startDayOfWeek - 1)}"
                      class="calendar-cell empty"></div>
 
                 <!-- Day cells -->
-                <div th:each="dayNum : ${#numbers.sequence(1, totalDays)}" class="calendar-cell">
-                    <div class="calendar-date-number" th:text="${dayNum}">1</div>
+                <div th:each="dayNum : ${#numbers.sequence(1, totalDays)}" class="calendar-cell"
+                     th:classappend="${(dayToHoliday != null and dayToHoliday.get(dayNum) != null ? ' is-holiday' : '') + (today.year == currentYear and today.monthValue == currentMonth and today.dayOfMonth == dayNum ? ' is-today' : '')}">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="calendar-date-number" th:text="${dayNum}">1</span>
+                        <span th:if="${dayToHoliday != null and dayToHoliday.get(dayNum) != null}"
+                              class="badge bg-danger text-white" style="font-size: 0.6rem;">Holiday</span>
+                    </div>
+
+                    <!-- Holiday Banner in cell -->
+                    <div th:if="${dayToHoliday != null and dayToHoliday.get(dayNum) != null}"
+                         class="small text-danger fw-semibold mb-1 text-truncate" style="font-size: 0.7rem;"
+                         th:text="${dayToHoliday.get(dayNum).name}">
+                         New Year's Day
+                    </div>
+
+                    <!-- Leaves in cell -->
                     <div th:with="leaves=${dayToLeaves.get(dayNum)}">
                         <div th:each="req : ${leaves}">
                             <a th:href="@{'/leave-requests/' + ${req.id}}" class="calendar-leave-chip"
@@ -125,31 +102,55 @@
             </div>
         </div>
 
-        <!-- Monthly Approved Absences List -->
-        <div class="content-card">
+        <!-- Holidays in This Month (if any) -->
+        <section class="content-card mb-4" aria-labelledby="month-holidays-heading"
+                 th:if="${holidaysInMonth != null and not #lists.isEmpty(holidaysInMonth)}">
             <div class="content-card-header">
-                <h2 class="h5 mb-0 fw-bold">Approved Leaves This Month</h2>
-                <span class="text-muted small" th:text="${#lists.size(approvedLeaves) + ' scheduled'}">0 scheduled</span>
+                <h2 id="month-holidays-heading" class="h6 fw-bold mb-0 text-danger">Public Holidays This Month</h2>
+            </div>
+            <div class="content-card-body p-3">
+                <div class="row g-2">
+                    <div class="col-12 col-md-6 col-lg-4" th:each="h : ${holidaysInMonth}">
+                        <div class="p-2 px-3 border border-danger-subtle rounded bg-danger-subtle bg-opacity-25 d-flex justify-content-between align-items-center gap-2">
+                            <div class="min-w-0">
+                                <strong class="small text-dark d-block text-truncate" th:text="${h.name}">Holiday</strong>
+                                <div class="text-muted text-truncate" style="font-size: 0.75rem;"
+                                     th:text="${h.description != null && !h.description.isBlank() ? h.description : 'Statutory Public Holiday'}">Statutory</div>
+                            </div>
+                            <span class="badge bg-danger text-white small tabular-nums flex-shrink-0"
+                                  th:text="${#temporals.format(h.holidayDate, 'dd MMM (E)')}">01 Jan</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Monthly Approved Absences List -->
+        <section class="app-table-wrapper" aria-labelledby="month-absences-heading">
+            <div class="content-card-header">
+                <h2 id="month-absences-heading" class="h5 mb-0 fw-bold">Approved Leaves This Month</h2>
+                <span class="text-muted small tabular-nums" th:text="${#lists.size(approvedLeaves) + ' scheduled'}">0 scheduled</span>
             </div>
 
-            <div class="table-responsive">
+            <div class="app-table-scroll" tabindex="0" role="region" aria-labelledby="month-absences-heading">
                 <table class="app-table">
                     <thead>
                         <tr>
-                            <th>Employee</th>
-                            <th>Leave Type</th>
-                            <th>Start Date</th>
-                            <th>End Date</th>
-                            <th>Duration</th>
-                            <th style="text-align: right;">Details</th>
+                            <th scope="col">Employee</th>
+                            <th scope="col">Department</th>
+                            <th scope="col">Leave Type</th>
+                            <th scope="col">Start Date</th>
+                            <th scope="col">End Date</th>
+                            <th scope="col">Duration</th>
+                            <th scope="col" style="text-align: right;">Details</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr th:if="${#lists.isEmpty(approvedLeaves)}">
-                            <td colspan="6" class="p-0">
+                            <td colspan="7" class="p-0">
                                 <div class="empty-state py-4">
                                     <div class="empty-state-title">No approved leaves</div>
-                                    <div class="empty-state-text">
+                                    <div class="empty-state-text mb-0">
                                         No team members have approved leave scheduled for this month.
                                     </div>
                                 </div>
@@ -161,11 +162,14 @@
                                 <div class="text-muted small" th:text="${req.employee.email}">employee@leaveflow.com</div>
                             </td>
                             <td>
+                                <span class="badge bg-light text-dark border" th:text="${req.employee.department != null ? req.employee.department : 'General'}">Engineering</span>
+                            </td>
+                            <td>
                                 <span class="fw-medium text-dark" th:text="${req.leaveType.displayName}">Annual Leave</span>
                             </td>
-                            <td th:text="${req.startDate}">2026-10-10</td>
-                            <td th:text="${req.endDate}">2026-10-12</td>
-                            <td class="fw-semibold text-dark"
+                            <td class="tabular-nums" th:text="${#temporals.format(req.startDate, 'dd MMM yyyy')}">2026-10-10</td>
+                            <td class="tabular-nums" th:text="${#temporals.format(req.endDate, 'dd MMM yyyy')}">2026-10-12</td>
+                            <td class="fw-semibold text-dark tabular-nums"
                                 th:text="${req.daysRequested + (req.daysRequested == 1 ? ' day' : ' days')}">3 days</td>
                             <td style="text-align: right;">
                                 <a th:href="@{'/leave-requests/' + ${req.id}}" class="btn btn-secondary btn-sm">
@@ -176,7 +180,7 @@
                     </tbody>
                 </table>
             </div>
-        </div>
+        </section>
 
     </div>
 </main>
