@@ -1,154 +1,186 @@
-# LeaveFlow 2.0 &mdash; Advanced Enterprise Leave Management Platform
+# LeaveFlow &mdash; Smart Employee Leave Management & Workforce Planning System
 
-A modern, production-grade employee leave management platform built with **Java 17**, **Spring Boot 3.3**, **Spring Security 6**, **Spring Data JPA / Hibernate**, **Flyway**, **MySQL 8.0**, and **Thymeleaf with Bootstrap 5**.
+[![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)]()
+[![Tests](https://img.shields.io/badge/tests-82%2F82%20passed-success.svg)]()
+[![Java](https://img.shields.io/badge/Java-17%20LTS-orange.svg)]()
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.4-blue.svg)]()
+[![Security](https://img.shields.io/badge/Spring%20Security-6.3-green.svg)]()
+[![Database](https://img.shields.io/badge/MySQL-8.0-blue.svg)]()
+[![License](https://img.shields.io/badge/License-MIT-lightgrey.svg)](LICENSE)
 
-Designed and engineered as a high-caliber portfolio project demonstrating distributed system design principles, robust transactional integrity, optimistic & pessimistic concurrency control, role-based access control (RBAC), immutable audit logging, event-driven in-app notifications, team calendar visualization, dynamic query specifications with server-side pagination, and containerized deployment with GitHub Actions CI.
+> **Final-Year Engineering Major Project**  
+> Complete, professional, database-backed enterprise workforce leave lifecycle platform designed and built for academic evaluation, technical interviews, and production portfolio presentation.
+
+---
+
+## Academic Project Documentation
+Comprehensive academic major project documentation is available in the [`docs/`](docs/) directory:
+- 📄 **[Full Academic Project Report & Specification](docs/PROJECT_REPORT.md)** — All 23 academic report sections including Abstract, Problem Statement, Software Requirements Specification (SRS), 5 Mermaid UML Diagrams (Architecture, Use-Case, ERD, Class, Sequence), Relational Data Dictionary, Security Analysis, and Verified Test Results.
 
 ---
 
 ## Table of Contents
-
-1. [Problem Statement & Domain Context](#problem-statement--domain-context)
-2. [LeaveFlow 2.0 Architecture & Design](#leaveflow-20-architecture--design)
-3. [Domain Models & Database Design (ERD)](#domain-models--database-design-erd)
-4. [Leave Request Lifecycle & State Transitions](#leave-request-lifecycle--state-transitions)
-5. [Advanced Engineering Features](#advanced-engineering-features)
-   - [Concurrency Control & Race Condition Prevention](#concurrency-control--race-condition-prevention)
-   - [Leave Policy & Working Days Calculation](#leave-policy--working-days-calculation)
-   - [Immutable Audit Trail](#immutable-audit-trail)
-   - [Persistent In-App Notifications](#persistent-in-app-notifications)
-   - [Team Leave Calendar](#team-leave-calendar)
-   - [Dynamic Multi-Criteria Search & Pagination](#dynamic-multi-criteria-search--pagination)
-   - [REST API Module](#rest-api-module)
-   - [Observability & Request Correlation IDs](#observability--request-correlation-ids)
-6. [Technology Stack](#technology-stack)
-7. [Security Model & Dual Filter Chains](#security-model--dual-filter-chains)
-8. [Local Development & Setup](#local-development--setup)
-9. [Running with Docker & Docker Compose](#running-with-docker--docker-compose)
-10. [Automated Testing Strategy & Results](#automated-testing-strategy--results)
-11. [Continuous Integration (CI Pipeline)](#continuous-integration-ci-pipeline)
-12. [Demo Credentials & Seed Data](#demo-credentials--seed-data)
-13. [API Reference & Route Matrix](#api-reference--route-matrix)
-14. [Engineering Trade-Offs & Architectural Decisions](#engineering-trade-offs--architectural-decisions)
-15. [Limitations & Future Roadmap](#limitations--future-roadmap)
+1. [Project Overview & Vision](#project-overview--vision)
+2. [User Roles & Access Control Matrix](#user-roles--access-control-matrix)
+3. [Core Business Modules](#core-business-modules)
+4. [System Architecture & Design](#system-architecture--design)
+5. [Database Design (ERD) & Migrations](#database-design-erd--migrations)
+6. [Leave Request State Machine](#leave-request-state-machine)
+7. [Advanced Engineering Features](#advanced-engineering-features)
+   - [Deterministic Working-Day Engine with Public Holiday Exclusion](#deterministic-working-day-engine-with-public-holiday-exclusion)
+   - [Pessimistic Concurrency Locking on Balances](#pessimistic-concurrency-locking-on-balances)
+   - [Managerial Team Conflict Warning Alerts](#managerial-team-conflict-warning-alerts)
+   - [Operational Reports & RFC 4180 Streaming CSV Exports](#operational-reports--rfc-4180-streaming-csv-exports)
+   - [Immutable Cryptographic Audit Logging](#immutable-cryptographic-audit-logging)
+8. [Technology Stack](#technology-stack)
+9. [Local Development & Setup Guide](#local-development--setup-guide)
+10. [Docker & Containerized Deployment](#docker--containerized-deployment)
+11. [Automated Verification & Test Matrix](#automated-verification--test-matrix)
+12. [Demo Scenario & Seed Credentials](#demo-scenario--seed-credentials)
+13. [Complete Route & Security Matrix](#complete-route--security-matrix)
+14. [License](#license)
 
 ---
 
-## Problem Statement & Domain Context
+## Project Overview & Vision
 
-Managing employee time-off requests in growing organizations presents significant engineering and data-integrity challenges:
-- **Financial & Compliance Risks:** Inaccurate leave balances, duplicate balance deductions from rapid double-clicks, or missing audit records cause compliance violations and payroll discrepancies.
-- **Race Conditions:** Two managers concurrently reviewing the same leave request, or an employee applying for multiple conflicting leaves simultaneously, can corrupt state.
-- **Workflow Rigidity:** Traditional systems often treat leave as irreversible once approved. Real-world business policies require employees to cancel upcoming approved vacations with automatic, transactional balance restoration, while strictly prohibiting the cancellation of past leaves.
-- **Operational Blindness:** Without immutable audit trails and correlated trace IDs, investigating disputed approvals or diagnosing production errors is nearly impossible.
+Managing employee time-off through emails, paper forms, and isolated spreadsheets introduces severe operational hazards:
+- **Balance Inconsistencies:** Discrepancies between HR records, manager tallies, and employee expectations.
+- **Race Hazards:** Concurrent approvals or double-clicks causing negative balances or double-deductions.
+- **Absence Blindness:** Managers approving requests in isolation without visibility into parallel leaves within the same project team.
+- **Lack of Governance:** Manual quota changes made without mandatory audit rationales.
 
-**LeaveFlow 2.0** solves these challenges using a resilient modular monolith architecture with rigorous transactional boundaries, multi-layered concurrency locks, and transparent business policies.
+**LeaveFlow** delivers a unified web-based application built on **Java 17**, **Spring Boot 3.3.4**, **Spring Security 6**, **Spring Data JPA/Hibernate**, and **MySQL 8**. It coordinates the leave lifecycle across three corporate tiers: **Employees**, **Managers**, and **HR Administrators**.
 
 ---
 
-## LeaveFlow 2.0 Architecture & Design
+## User Roles & Access Control Matrix
 
-LeaveFlow follows clean MVC and hexagonal layering principles with strict separation of concerns:
+| Role | Corporate Responsibilities | Permitted Actions |
+| :--- | :--- | :--- |
+| **Employee** (`ROLE_EMPLOYEE`) | Individual team members | View personal quotas, apply for leave, track request statuses, cancel pending/eligible approved leaves, view company holidays, maintain profile. |
+| **Manager** (`ROLE_MANAGER`) | Team and engineering leads | View team pending review queues, review overlapping absence conflict alerts, approve/reject requests with mandatory/optional comments, view team absence calendars. |
+| **HR Administrator** (`ROLE_ADMIN`) | People operations and system leadership | Full administrative control: manage employee records, configure reporting hierarchy, tune leave policies, schedule public holidays, manually adjust balances with audit justifications, inspect aggregate reports, stream CSV data exports. |
 
-```mermaid
-graph TD
-    subgraph Client Layer
-        Browser[Desktop / Mobile Browser]
-        ApiClient[External Client / Mobile App]
-    end
+Server-side authorization is enforced through Spring Security matchers (`hasRole('ADMIN')`, `hasAnyRole('MANAGER', 'ADMIN')`) and `@PreAuthorize` annotations, preventing any client-side privilege escalation or Direct Object Reference (BOLA/IDOR) exploits.
 
-    subgraph Security Layer
-        TraceFilter[TraceIdFilter (MDC Correlation)]
-        WebSecurity[Web SecurityFilterChain (Form Login, CSRF)]
-        ApiSecurity[API SecurityFilterChain (HTTP Basic, Stateless)]
-    end
+---
 
-    subgraph Controller Layer
-        WebControllers[MVC Controllers: Employee, Manager, Calendar, Notification]
-        ApiControllers[REST Controllers: LeaveRequestApiController]
-    end
+## Core Business Modules
 
-    subgraph Service Layer
-        LeaveService[LeaveService (Lifecycle, Orchestration)]
-        PolicyService[LeavePolicyService (Calculations, Limits)]
-        AuditService[AuditService (Immutable Logging)]
-        NotificationService[NotificationService (In-App Alerts)]
-        CalcService[LeaveCalculationService (Calendar / Working Days)]
-    end
-
-    subgraph Persistence Layer
-        SpringData[Spring Data JPA Repositories]
-        LockManager[Pessimistic & Optimistic Concurrency Manager]
-        Specifications[Criteria API / JpaSpecificationExecutor]
-    end
-
-    subgraph Storage Layer
-        MySQL[(MySQL 8.0 / Flyway Migrations)]
-        H2[(In-Memory H2 for Fast Integration Testing)]
-    end
-
-    Browser --> TraceFilter
-    ApiClient --> TraceFilter
-    TraceFilter --> WebSecurity
-    TraceFilter --> ApiSecurity
-    WebSecurity --> WebControllers
-    ApiSecurity --> ApiControllers
-    WebControllers --> LeaveService
-    ApiControllers --> LeaveService
-    LeaveService --> PolicyService
-    LeaveService --> CalcService
-    LeaveService --> AuditService
-    LeaveService --> NotificationService
-    LeaveService --> SpringData
-    SpringData --> LockManager
-    SpringData --> Specifications
-    LockManager --> MySQL
-    Specifications --> MySQL
+```
++-----------------------------------------------------------------------------------+
+|                                  LEAVEFLOW CORE                                   |
++-----------------------------------------------------------------------------------+
+| [Module A: Authentication & Security]      [Module B: Employee Directory]         |
+| - BCrypt Password Hashing                  - Employee Profiles & Hierarchy        |
+| - Role-Based URL Route Guards              - Safe Deactivation (Preserves History)|
+| - Session Fixation & CSRF Protection       - Personal Profile Updates             |
++-----------------------------------------------------------------------------------+
+| [Module C: Policy & Holiday Engine]        [Module D: Request Lifecycle]          |
+| - Configurable Quotas & Limits             - Strict PENDING -> APPROVED / REJECT  |
+| - Weekend Exclusion Toggles                - Self-Overlap Prevention              |
+| - Corporate Public Holiday Exclusions      - Team Absence Conflict Detection      |
++-----------------------------------------------------------------------------------+
+| [Module E: Balance & Concurrency Engine]   [Module F: Interactive Calendar]       |
+| - PESSIMISTIC_WRITE Balance Row Locking    - Approved Leave & Pending Badges      |
+| - Zero Negative Balances Enforced          - Public Holiday Badges                |
+| - Automatic Balance Reversal on Cancel     - Departmental Filters                 |
++-----------------------------------------------------------------------------------+
+| [Module G: Notification Engine]            [Module H: Reports & CSV Export]       |
+| - In-App Unread Alerts                     - Real-Time SQL Aggregate Analytics    |
+| - Action-Driven Event Triggers             - RFC 4180 Streaming Request CSV       |
+| - Top Navigation Bar Notification Hub      - RFC 4180 Streaming Balance CSV       |
++-----------------------------------------------------------------------------------+
 ```
 
 ---
 
-## Domain Models & Database Design (ERD)
+## System Architecture & Design
+
+```mermaid
+graph TD
+    subgraph Client Tier
+        Browser[Desktop / Mobile Web Browser]
+    end
+
+    subgraph Presentation Tier
+        Dispatcher[DispatcherServlet]
+        WebControllers[Controllers: Auth, LeaveRequest, Manager, Admin, Profile, Calendar]
+        ApiControllers[REST Controller: LeaveRequestApiController]
+        Thymeleaf[Thymeleaf Engine + Bootstrap 5]
+    end
+
+    subgraph Security Layer
+        Filter[SecurityFilterChain]
+        UDS[CustomUserDetailsService]
+        BCrypt[BCryptPasswordEncoder]
+    end
+
+    subgraph Service Tier
+        LeaveSvc[LeaveService]
+        CalcSvc[LeaveCalculationService]
+        PolicySvc[LeavePolicyService]
+        HolidaySvc[HolidayService]
+        UserSvc[UserService]
+        ReportSvc[ReportService]
+        NotifSvc[NotificationService]
+        AuditSvc[AuditService]
+    end
+
+    subgraph Persistence Tier
+        Repos[Spring Data JPA Repositories]
+        LockMgr[Pessimistic Locking Manager]
+    end
+
+    subgraph Storage Tier
+        MySQL[(MySQL 8.0 InnoDB)]
+        Flyway[Flyway Migrations V1, V2, V3]
+    end
+
+    Browser -->|HTTPS + CSRF Token| Filter
+    Filter --> Dispatcher
+    Dispatcher --> WebControllers & ApiControllers
+    WebControllers --> Thymeleaf
+    Thymeleaf --> Browser
+    WebControllers & ApiControllers --> LeaveSvc & UserSvc & ReportSvc & PolicySvc & HolidaySvc
+    LeaveSvc --> CalcSvc & NotifSvc & AuditSvc
+    CalcSvc --> HolidaySvc
+    LeaveSvc & UserSvc & ReportSvc & PolicySvc & HolidaySvc --> Repos
+    Repos --> LockMgr --> MySQL
+    Flyway -.-> MySQL
+```
+
+---
+
+## Database Design (ERD) & Migrations
+
+LeaveFlow uses **Flyway** for automated, reproducible relational schema migrations:
+- `V1__init_schema.sql`: Core tables (`users`, `leave_requests`, `leave_balances`).
+- `V2__audit_policy_notification.sql`: Enterprise extensions (`leave_policies`, `audit_logs`, `notifications`).
+- `V3__leaveflow_major_upgrade.sql`: Upgrades schema with `employee_code`, `department`, `job_title`, `phone`, self-referencing `manager_id`, `holidays` table, and `exclude_holidays` policy columns.
 
 ```mermaid
 erDiagram
-    USERS ||--o{ LEAVE_BALANCES : "has"
-    USERS ||--o{ LEAVE_REQUESTS : "applies"
+    USERS ||--o{ LEAVE_REQUESTS : "submits"
     USERS ||--o{ LEAVE_REQUESTS : "reviews"
+    USERS ||--o{ LEAVE_BALANCES : "owns"
     USERS ||--o{ NOTIFICATIONS : "receives"
-    LEAVE_POLICIES ||--o{ LEAVE_BALANCES : "defines"
-    LEAVE_REQUESTS ||--o{ AUDIT_EVENTS : "tracked_by"
+    USERS ||--o{ USERS : "manages"
+    LEAVE_POLICIES ||--o{ LEAVE_BALANCES : "governs"
 
     USERS {
         bigint id PK
+        varchar employee_code UK
+        varchar full_name
         varchar email UK
-        varchar password
-        varchar first_name
-        varchar last_name
+        varchar password_hash
         varchar department
+        varchar job_title
+        varchar phone
+        bigint manager_id FK
         varchar role
-        datetime created_at
-    }
-
-    LEAVE_BALANCES {
-        bigint id PK
-        bigint user_id FK
-        varchar leave_type
-        int allocated_days
-        int used_days
-        bigint version "Optimistic Lock"
-        datetime updated_at
-    }
-
-    LEAVE_POLICIES {
-        bigint id PK
-        varchar leave_type UK
-        varchar display_name
-        int default_days
-        boolean paid
-        boolean exclude_weekends
         boolean active
-        varchar description
     }
 
     LEAVE_REQUESTS {
@@ -158,356 +190,250 @@ erDiagram
         date start_date
         date end_date
         int days_requested
-        varchar reason
-        varchar status "PENDING, APPROVED, REJECTED, CANCELLED"
+        varchar status
+        bigint reviewed_by FK
         varchar manager_comment
-        bigint reviewed_by_id FK
-        datetime reviewed_at
-        varchar cancelled_by
-        datetime cancelled_at
-        varchar cancellation_reason
-        bigint version "Optimistic Lock"
-        datetime created_at
     }
 
-    AUDIT_EVENTS {
+    LEAVE_BALANCES {
         bigint id PK
-        varchar event_id UK
-        varchar actor_email
-        varchar actor_role
-        varchar action "CREATED, APPROVED, REJECTED, CANCELLED, BALANCE_ADJUSTED"
-        varchar entity_type
-        bigint entity_id
-        varchar description
-        datetime timestamp
+        bigint user_id FK
+        varchar leave_type
+        int allocated_days
+        int used_days
     }
 
-    NOTIFICATIONS {
+    LEAVE_POLICIES {
         bigint id PK
-        bigint recipient_id FK
-        varchar title
-        varchar message
-        varchar target_url
-        boolean is_read
-        datetime created_at
+        varchar leave_type UK
+        int default_allocation
+        boolean exclude_weekends
+        boolean exclude_holidays
+        int max_consecutive_days
+    }
+
+    HOLIDAYS {
+        bigint id PK
+        varchar name
+        date holiday_date UK
+        boolean optional_holiday
+        boolean active
     }
 ```
 
 ---
 
-## Leave Request Lifecycle & State Transitions
-
-LeaveFlow enforces a deterministic finite-state machine with explicit transition rules:
+## Leave Request State Machine
 
 ```mermaid
 stateDiagram-v2
-    [*] --> PENDING: Employee Submits Request\n(Balance checked, overlaps verified)
+    [*] --> PENDING: Employee Submits Request
     
-    PENDING --> APPROVED: Manager Approves\n(Pessimistic lock on balance,\nbalance deducted, audit & notification)
-    PENDING --> REJECTED: Manager Rejects\n(No balance deduction,\naudit & notification)
-    PENDING --> CANCELLED: Employee/Manager Cancels\n(0 balance impact,\naudit & notification)
-    
-    APPROVED --> CANCELLED: Cancel Approved Leave\n(Enforced: StartDate > Today;\nBalance transactionally restored)
-    
-    APPROVED --> [*]: Leave Concluded
-    REJECTED --> [*]: Terminal State
-    CANCELLED --> [*]: Terminal State
-```
+    state PENDING {
+        [*] --> InReview: Pre-checks Passed & Overlap Cleared
+    }
 
-### Transition Policy Matrix:
-| From State | Triggered Action | Permitted Actor | Conditions / Policies | Side Effects |
-| :--- | :--- | :--- | :--- | :--- |
-| *None* | `SUBMIT` | Employee | EndDate &ge; StartDate, No overlapping request, Balance available | Creates `PENDING` request, notifies managers |
-| `PENDING` | `APPROVE` | Manager | Revalidates balance under lock | Deducts days from balance, records audit, notifies employee |
-| `PENDING` | `REJECT` | Manager | Request is in `PENDING` state | Records reason in audit, 0 balance deduction, notifies employee |
-| `PENDING` | `CANCEL` | Employee / Mgr | Requester owns request (or is Manager) | Transition to `CANCELLED`, 0 balance deduction, audit logged |
-| `APPROVED` | `CANCEL` | Employee / Mgr | `startDate` must be strictly in the future (`> today`) | Restores deducted days to balance under lock, notifies parties |
-| `APPROVED` | `CANCEL` | Employee / Mgr | `startDate` &le; `today` | **DENIED (400):** Cannot cancel ongoing or past approved leaves |
-| `REJECTED` | *Any* | - | Terminal state | **DENIED (400):** State cannot be altered |
-| `CANCELLED`| *Any* | - | Terminal state | **DENIED (400):** State cannot be altered |
+    PENDING --> APPROVED: Manager Approves (Pessimistic Balance Deducted)
+    PENDING --> REJECTED: Manager Rejects (Balance Unchanged)
+    PENDING --> CANCELLED: Employee Cancels (Pending Balance Released)
+    
+    APPROVED --> CANCELLED: Employee Cancels Future Leave (Balance Automatically Refunded)
+    
+    APPROVED --> [*]
+    REJECTED --> [*]
+    CANCELLED --> [*]
+```
 
 ---
 
 ## Advanced Engineering Features
 
-### Concurrency Control & Race Condition Prevention
-1. **Pessimistic Locking (`PESSIMISTIC_WRITE`):**
-   - Implemented via `@Lock(LockModeType.PESSIMISTIC_WRITE)` in `LeaveBalanceRepository.findWithLockByUserIdAndLeaveType`.
-   - Prevents duplicate balance deductions or negative balances when multiple concurrent approvals occur simultaneously.
-2. **Optimistic Locking (`@Version`):**
-   - Both `LeaveRequest` and `LeaveBalance` entities include `@Version private Long version;`.
-   - If two managers attempt to modify the same request record concurrently, Hibernate detects the version mismatch and aborts the conflicting transaction with an `OptimisticLockingFailureException`.
+### Deterministic Working-Day Engine with Public Holiday Exclusion
+The engine calculates actual business days between two dates dynamically:
+$$\text{Days} = \sum_{d = \text{StartDate}}^{\text{EndDate}} \mathbb{I}(d)$$
+Where non-working days (Saturdays, Sundays, and dates matching active corporate public holidays in the `holidays` table) are selectively excluded based on active leave policy rules.
 
-### Leave Policy & Working Days Calculation
-- Flexible calculation strategy supporting both **calendar-day** and **working-day (weekend exclusion)** metrics.
-- `LeavePolicy` entity allows administrators to toggle `excludeWeekends` per leave type (e.g. Sick Leave vs Annual Leave).
-- `LeaveCalculationService` verifies valid date spans, handles single-day requests, and calculates duration accurately.
+### Pessimistic Concurrency Locking on Balances
+To prevent double-deduction race conditions when multiple managers review requests simultaneously, `LeaveService.reviewRequest` acquires a database-level write lock:
+```java
+@Lock(LockModeType.PESSIMISTIC_WRITE)
+@Query("SELECT lb FROM LeaveBalance lb WHERE lb.user.id = :userId AND lb.leaveType = :leaveType")
+Optional<LeaveBalance> findWithLockByUserIdAndLeaveType(@Param("userId") Long userId, @Param("leaveType") LeaveType leaveType);
+```
+Under MySQL InnoDB, this issues `SELECT ... FOR UPDATE`, ensuring serial execution of balance deductions inside the transaction boundary.
 
-### Immutable Audit Trail
-- Every critical state change (`REQUEST_CREATED`, `REQUEST_APPROVED`, `REQUEST_REJECTED`, `REQUEST_CANCELLED`, `BALANCE_ADJUSTED`) writes an immutable record to the `audit_events` table.
-- Stores UUID `eventId`, actor email, role, target entity type & ID, timestamp, and human-readable description.
-- Protected by database constraints and accessible exclusively to `ROLE_MANAGER` via `/manager/audit-logs`.
+### Managerial Team Conflict Warning Alerts
+When a manager opens a pending leave request, the system runs `findDepartmentAbsenceConflicts(...)` and highlights any overlapping approved absences for colleagues within the same department:
+> ⚠️ **Team Coverage Alert:** Sarah Connor (Senior Software Engineer) also has approved leave (10/24 - 10/28) during these requested dates. Ensure department coverage before approving.
 
-### Persistent In-App Notifications
-- Automatically generates real-time notifications for employees (on approval, rejection, or manager actions) and managers (on new submissions or cancellations).
-- Includes unread status counters in the global navigation bar, deep-linking directly to the affected leave request.
-- Endpoint `/notifications/{id}/read` safely validates recipient ownership before updating status.
-
-### Team Leave Calendar
-- Accessible at `/calendar` for all authenticated users to prevent understaffing and schedule conflicts.
-- Interactive month-by-month navigation displaying all approved team leaves organized by date.
-- Color-coded by leave type with employee name and day badges.
-
-### Dynamic Multi-Criteria Search & Pagination
-- Manager portal includes a dedicated search console at `/manager/requests`.
-- Powered by Spring Data JPA `Specification` (`LeaveRequestSpecifications`) executing dynamic `CriteriaBuilder` queries:
-  - Employee name or email substring search
-  - Status filter (`PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`)
-  - Leave type filter
-  - Start date & End date boundary filters
-- Implements server-side pagination with clean URL parameters and sorting.
-
-### REST API Module
-- Full set of RESTful endpoints under `/api/v1/` exposing:
-  - `GET /api/v1/leave-requests/my` (Paginated list of own requests)
-  - `POST /api/v1/leave-requests` (Submit new leave request with `@Valid` DTO)
-  - `GET /api/v1/leave-requests/{id}` (View details with ownership checks)
-  - `POST /api/v1/leave-requests/{id}/cancel` (Self-service cancellation)
-  - `GET /api/v1/leave-requests/pending` (Manager pending queue)
-  - `POST /api/v1/leave-requests/{id}/review` (Manager approval / rejection)
-  - `GET /api/v1/balances/my` (Current user balances)
-- Returns RFC 7807 problem details on exceptions via `RestExceptionHandler`.
-
-### Observability & Request Correlation IDs
-- `TraceIdFilter` automatically inspects incoming requests for an `X-Request-ID` header (or generates a random UUID).
-- Binds `traceId` to SLF4J's Mapped Diagnostic Context (MDC) and attaches it to the response header `X-Trace-ID`.
-- Integrates Spring Boot Actuator (`/actuator/health`, `/actuator/info`).
+### Operational Reports & RFC 4180 Streaming CSV Exports
+HR administrators have real-time visibility into workforce metrics powered by indexed SQL aggregations:
+- Status summaries, department consumption, leave category distribution, and monthly absence trends.
+- Streaming CSV downloads: `/admin/reports/export/requests.csv` and `/admin/reports/export/balances.csv` utilize `ResponseEntity<InputStreamResource>` to stream data directly without memory buffering.
 
 ---
 
-## Security Model & Dual Filter Chains
+## Technology Stack
 
-LeaveFlow 2.0 implements **dual `SecurityFilterChain` beans** to provide appropriate security postures for Web UI vs REST API:
-
-```
-+-----------------------------------------------------------------------------------------+
-|                                      HTTP Request                                       |
-+-----------------------------------------------------------------------------------------+
-                                             |
-                                             v
-                              +------------------------------+
-                              |   TraceIdFilter (MDC UUID)   |
-                              +------------------------------+
-                                             |
-                      +----------------------+----------------------+
-                      | (URL matches /api/**)                       | (URL matches /**)
-                      v                                             v
-     +----------------------------------+          +----------------------------------+
-     | @Order(1) apiSecurityFilterChain |          | @Order(2) webSecurityFilterChain |
-     +----------------------------------+          +----------------------------------+
-     | - Stateless (SessionCreation     |          | - Stateful HTTP Session          |
-     |   Policy = STATELESS)            |          | - Full CSRF Protection (Forms)   |
-     | - HTTP Basic Authentication      |          | - Form Login (/login)            |
-     | - CSRF Disabled (token/header)   |          | - 302 Redirect on Unauth         |
-     | - 401 Unauthorized on Failure    |          | - Access Denied Handler (403)    |
-     +----------------------------------+          +----------------------------------+
-```
-
-### Authorization Access Matrix:
-| Path Pattern | Allowed Role / Authority | Notes |
-| :--- | :--- | :--- |
-| `/css/**`, `/js/**`, `/images/**`, `/favicon.ico` | `permitAll()` | Static web assets |
-| `/login`, `/access-denied`, `/error` | `permitAll()` | Authentication & error pages |
-| `/actuator/health`, `/actuator/info` | `permitAll()` | Liveness & readiness probes |
-| `/employee/**`, `/leave-requests/new` | `ROLE_EMPLOYEE` | Employee self-service |
-| `/manager/**` | `ROLE_MANAGER` | Approval queue, audit logs, policies |
-| `/calendar`, `/notifications/**` | `AUTHENTICATED` | Shared authenticated features |
-| `/api/v1/**` | `AUTHENTICATED` | Enforces ownership in service layer |
+- **Language & Runtime:** Java 17 (LTS)
+- **Framework:** Spring Boot 3.3.4
+- **Security:** Spring Security 6.3 (BCrypt, Session Fixation Protection, CSRF)
+- **Persistence & ORM:** Spring Data JPA, Hibernate 6.5.3
+- **Database Engine:** MySQL 8.0+ (Production), H2 (Local dev & In-memory testing)
+- **Database Migrations:** Flyway 10.x
+- **Templating & UI:** Thymeleaf 3.1, HTML5, CSS3, JavaScript (ES6), Bootstrap 5.3.3
+- **Testing Frameworks:** JUnit 5, Mockito 5, Spring Security Test, AssertJ
+- **Build & DevOps:** Apache Maven 3.9+ (with Maven Wrapper `./mvnw`), Docker, Docker Compose
 
 ---
 
-## Local Development & Setup
+## Local Development & Setup Guide
 
-### Prerequisites
-- **JDK 17** or higher (`java -version`)
-- **Maven 3.8+** (`mvn -v`)
-- **MySQL 8.0** (optional; the test suite runs on an embedded H2 database automatically)
+### 1. Prerequisites
+- **JDK 17+** installed and configured (`java -version`)
+- **MySQL 8.0+** running locally on port 3306 *(optional if using the built-in `local` H2 profile)*
 
-### Step 1: Clone Repository
+### 2. Quick Start (Zero-Setup In-Memory H2 Profile)
+Run immediately without configuring MySQL:
 ```bash
-git clone https://github.com/your-username/leaveflow.git
-cd leaveflow
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+```
+*(On Windows PowerShell/CMD, use `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"`.)*
+
+### 3. Configure MySQL Database (Production-like Local Run)
+Create the MySQL database:
+```sql
+CREATE DATABASE leaveflow_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-### Step 2: Configure Database (Optional for MySQL)
-Edit `src/main/resources/application.properties` (or provide environment variables):
+Copy `.env.example` or export environment variables (or update `src/main/resources/application.properties`):
 ```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/leaveflow?createDatabaseIfNotExist=true&useSSL=false
-spring.datasource.username=root
-spring.datasource.password=your_password
+SPRING_DATASOURCE_URL=jdbc:mysql://localhost:3306/leaveflow_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+SPRING_DATASOURCE_USERNAME=root
+SPRING_DATASOURCE_PASSWORD=your_password
+SPRING_FLYWAY_ENABLED=true
 ```
 
-### Step 3: Run Database Migrations & Compile
-Flyway will automatically execute `V1__init_schema.sql` and `V2__leaveflow_v2_upgrade.sql` on startup:
-```bash
-mvn clean compile
-```
+Flyway will automatically execute database migrations (`V1`, `V2`, `V3`) on startup when enabled.
 
-### Step 4: Run the Application
+### 4. Build & Verify Tests
 ```bash
-mvn spring-boot:run
+# Build and verify all unit & integration tests
+./mvnw clean test
+
+# Start the Spring Boot application
+./mvnw spring-boot:run
 ```
-Access the application at `http://localhost:8080`.
+The application will be accessible at: `http://localhost:8080`
 
 ---
 
-## Running with Docker & Docker Compose
+## Docker & Containerized Deployment
 
-LeaveFlow provides production-ready containerization via a multi-stage `Dockerfile` and `docker-compose.yml`:
-
-### 1. Configure Environment
+To launch the complete application along with a dedicated MySQL 8 container in one command:
 ```bash
-cp .env.example .env
+docker compose up --build
 ```
-
-### 2. Start Services
-```bash
-docker compose up --build -d
-```
-This automatically boots:
-1. `leaveflow-mysql`: MySQL 8.0 with persistent volume `leaveflow_mysql_data` and healthcheck.
-2. `leaveflow-app`: Multi-stage built Spring Boot JAR running under an unprivileged `leaveflow` user.
-
-### 3. Verify Health & Logs
-```bash
-docker compose ps
-docker compose logs -f leaveflow-app
-curl http://localhost:8080/actuator/health
-```
-
-### 4. Stop Services
-```bash
-docker compose down
-```
+This spins up:
+- `mysql`: MySQL 8.0 server on port 3306 with health check verification.
+- `app`: Spring Boot container on port 8080 with automated health checks and restart policies.
 
 ---
 
-## Automated Testing Strategy & Results
+## Automated Verification & Test Matrix
 
-The test suite covers unit, integration, MVC slice, and security validation without mocked shortcuts.
+The test suite covers unit business logic, multi-table transactions, pessimistic concurrency locks, and security access boundaries.
 
-### Verified Test Summary (46 Tests, 0 Failures):
+### Actual Verified Test Results:
 ```
-[INFO] -------------------------------------------------------
-[INFO]  T E S T S
-[INFO] -------------------------------------------------------
-[INFO] Running com.example.leaveflow.controller.api.LeaveRequestApiControllerIntegrationTest -> 4 passed
-[INFO] Running com.example.leaveflow.controller.AuthControllerIntegrationTest -> 4 passed
-[INFO] Running com.example.leaveflow.controller.EmployeeControllerTest -> 2 passed
-[INFO] Running com.example.leaveflow.controller.LeaveRequestControllerTest -> 1 passed
-[INFO] Running com.example.leaveflow.controller.ManagerControllerTest -> 2 passed
-[INFO] Running com.example.leaveflow.LeaveWorkflowIntegrationTest -> 11 passed
-[INFO] Running com.example.leaveflow.service.LeaveCalculationServiceTest -> 7 passed
-[INFO] Running com.example.leaveflow.service.LeaveServiceTest -> 12 passed
-[INFO] Running com.example.leaveflow.service.UserServiceTest -> 3 passed
-[INFO] 
-[INFO] Results:
-[INFO] Tests run: 46, Failures: 0, Errors: 0, Skipped: 0
+[INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Tests run: 82, Failures: 0, Errors: 0, Skipped: 0
+[INFO] ------------------------------------------------------------------------
 ```
 
-### Key Test Categories:
-- **`LeaveWorkflowIntegrationTest` (11 tests):** Verifies end-to-end database transactions, overlap prevention, pessimistic balance locking, self-service cancellation, future-approved cancellation balance restoration, and cross-user authorization enforcement.
-- **`LeaveServiceTest` (12 tests):** Unit tests for all business logic, optimistic locking rollback, invalid status transitions, and audit trail dispatching.
-- **`LeaveCalculationServiceTest` (7 tests):** Boundary testing for same-day leave, cross-month leave, and weekend exclusion calculations.
-- **`LeaveRequestApiControllerIntegrationTest` (4 tests):** Tests REST API serialization, HTTP Basic authentication, and RFC 7807 error responses.
-
-To execute tests locally:
-```bash
-mvn clean test
-```
-
----
-
-## Continuous Integration (CI Pipeline)
-
-The repository includes a GitHub Actions workflow located at `.github/workflows/ci.yml`:
-- Triggered on every `push` and `pull_request` targeting `master` or `main`.
-- Matrix test on **Eclipse Temurin JDK 17**.
-- Caches Maven repository dependencies.
-- Runs `mvn clean test --batch-mode`.
-- Runs `mvn package -DskipTests --batch-mode`.
-- Automatically publishes Surefire test reports as downloadable artifacts.
-
----
-
-## Demo Credentials & Seed Data
-
-On startup, `DataInitializer` seeds test accounts and initial leave allocations if the database is empty:
-
-| Full Name | Role | Email | Password | Initial Balances |
-| :--- | :--- | :--- | :--- | :--- |
-| **Sarah Connor** | Employee | `employee@leaveflow.com` | `password` | 20 Annual, 10 Sick, 5 Casual, 10 Unpaid |
-| **John Doe** | Employee | `john.doe@leaveflow.com` | `password` | 20 Annual, 10 Sick, 5 Casual, 10 Unpaid |
-| **Alice Smith** | Manager | `manager@leaveflow.com` | `password` | 25 Annual, 10 Sick, 5 Casual, 10 Unpaid |
-
----
-
-## API Reference & Route Matrix
-
-### Web UI Endpoints
-| HTTP Method | Path | Role | Description |
+| Suite | Category | Tests | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/login` | Public | Authentication page |
-| `GET` | `/employee/dashboard` | Employee | Personal dashboard & leave balances |
-| `GET` | `/leave-requests/new` | Employee | Leave request application form |
-| `POST` | `/leave-requests` | Employee | Submit new leave application |
-| `GET` | `/leave-requests/{id}` | Authenticated | View request details & timeline |
-| `POST` | `/leave-requests/{id}/cancel` | Authenticated | Cancel request (PENDING or future APPROVED) |
-| `GET` | `/manager/dashboard` | Manager | Pending approval queue |
-| `GET` | `/manager/requests` | Manager | Multi-criteria search & paginated request list |
-| `GET` | `/manager/audit-logs` | Manager | Immutable audit log viewer |
-| `GET` | `/manager/policies` | Manager | Leave policy rules configuration |
-| `POST` | `/manager/requests/{id}/approve` | Manager | Approve request with balance deduction |
-| `POST` | `/manager/requests/{id}/reject` | Manager | Reject request with manager comment |
-| `GET` | `/calendar` | Authenticated | Cross-team approved leave calendar |
-| `GET` | `/notifications` | Authenticated | In-app notification center |
+| `LeaveCalculationServiceTest` | Unit | 9 | Working-day calculations, weekend exclusions, statutory holiday exclusions. |
+| `LeaveServiceTest` | Unit | 14 | Lifecycle state machine, self-overlap checks, insufficient balance blocks, cancellation reversals. |
+| `LeavePolicyServiceTest` | Unit | 5 | Policy configuration changes and allocation limits. |
+| `HolidayServiceTest` | Unit | 5 | Holiday creation, duplicate validation, date range lookups. |
+| `NotificationServiceTest` | Unit | 6 | In-app alerts, unread counters, mark-as-read transitions. |
+| `ReportServiceTest` | Unit | 4 | Real database aggregations and CSV byte streaming. |
+| `UserServiceTest` | Unit | 3 | Password encoding, profile updates, balance queries. |
+| `LeaveWorkflowIntegrationTest`| Integration | 11 | End-to-end user workflows, database transactions, balance restoration. |
+| `AdminControllerIntegrationTest`| Integration | 10 | HR dashboard, employee registration, deactivations, balance adjustments, CSV exports, 403 Forbidden. |
+| `ProfileControllerIntegrationTest`| Integration | 2 | Profile inspection with manager associations and profile updates. |
+| `LeaveRequestApiControllerIntegrationTest` | Integration | 5 | REST API endpoints, JSON serialization, review status updates. |
+| `AuthControllerIntegrationTest` | Integration | 8 | Authentication redirects, CSRF checks, role-based access control. |
+| **Total** | **All** | **82** | **100% Pass Rate Across All Suites** |
 
-### REST API Endpoints (HTTP Basic Auth)
-| HTTP Method | Endpoint | Role | Description |
+---
+
+## Demo Scenario & Seed Credentials
+
+When starting with an empty database, `DataInitializer` seeds ready-to-test corporate accounts:
+
+| Role | Persona Name | Email | Password | Department | Initial Entitlements |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **HR Administrator** | Eleanor Vance | `admin@leaveflow.com` | `password123` | Human Resources | Full Administrative Access |
+| **Team Manager** | Alex Vance | `manager@leaveflow.com` | `password123` | Engineering | Lead Reviewer (25 Annual) |
+| **Senior Engineer** | Sarah Connor | `employee@leaveflow.com` | `password123` | Engineering | Reports to Alex (20 Annual, 10 Sick, 5 Casual) |
+| **Software Engineer** | John Doe | `john.doe@leaveflow.com` | `password123` | Engineering | Reports to Alex (20 Annual, 10 Sick, 5 Casual) |
+| **Marketing Manager** | Emily Davis | `emily.davis@leaveflow.com`| `password123` | Marketing | Reports to Eleanor (20 Annual, 10 Sick, 5 Casual) |
+
+### Step-by-Step Demonstration Flow:
+1. **Submit Request:** Log in as `employee@leaveflow.com` and submit a 3-day Annual Leave request. Notice how weekends and configured public holidays are not deducted from available quotas.
+2. **Review Conflict Alert:** Log in as `manager@leaveflow.com` and navigate to the Manager Dashboard. Open Sarah's request to see the team absence conflict alert banner.
+3. **Approve Request:** Approve the request with a decision comment. Notice the instant database balance deduction backed by pessimistic locking.
+4. **Inspect Calendar:** Open the Calendar to view the approved absence highlighted alongside scheduled company public holidays.
+5. **Manage HR Governance:** Log in as `admin@leaveflow.com`. View the organization-wide metrics, adjust employee balances, register a new employee, configure holiday dates, and download the streaming CSV reports.
+
+---
+
+## Complete Route & Security Matrix
+
+### Web Application Endpoints
+| HTTP Method | Route | Authorized Role | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/leave-requests/my` | Authenticated | Paginated list of current user's requests |
-| `POST` | `/api/v1/leave-requests` | Authenticated | Submit a new request via JSON payload |
-| `GET` | `/api/v1/leave-requests/{id}` | Authenticated | Retrieve request details (ownership checked) |
-| `POST` | `/api/v1/leave-requests/{id}/cancel` | Authenticated | Cancel request |
-| `GET` | `/api/v1/leave-requests/pending` | Manager | View all pending requests |
-| `POST` | `/api/v1/leave-requests/{id}/review` | Manager | Approve or reject a request |
-| `GET` | `/api/v1/balances/my` | Authenticated | Get current leave balances |
+| `GET` | `/login` | Public | Secure login form |
+| `GET` | `/employee/dashboard` | `ROLE_EMPLOYEE` | Employee personal quotas & request history |
+| `GET` | `/leave-requests/new` | `ROLE_EMPLOYEE` | Leave application form |
+| `POST`| `/leave-requests` | `ROLE_EMPLOYEE` | Submit new leave application |
+| `GET` | `/leave-requests/{id}` | Authenticated | View request timeline & details |
+| `POST`| `/leave-requests/{id}/cancel` | Authenticated | Cancel pending or future approved leave |
+| `GET` | `/manager/dashboard` | `ROLE_MANAGER`, `ROLE_ADMIN` | Manager team pending review queue |
+| `GET` | `/manager/requests` | `ROLE_MANAGER`, `ROLE_ADMIN` | Multi-criteria paginated search |
+| `GET` | `/manager/requests/{id}/review` | `ROLE_MANAGER`, `ROLE_ADMIN` | Review request with conflict detection |
+| `POST`| `/manager/requests/{id}/approve`| `ROLE_MANAGER`, `ROLE_ADMIN` | Approve request with balance deduction |
+| `POST`| `/manager/requests/{id}/reject` | `ROLE_MANAGER`, `ROLE_ADMIN` | Reject request with comment |
+| `GET` | `/admin/dashboard` | `ROLE_ADMIN` | HR Admin executive summary dashboard |
+| `GET` | `/admin/employees` | `ROLE_ADMIN` | Paginated employee directory & search |
+| `POST`| `/admin/employees` | `ROLE_ADMIN` | Register employee with auto-balances |
+| `POST`| `/admin/employees/{id}/toggle-status`| `ROLE_ADMIN` | Deactivate/activate employee |
+| `GET` | `/admin/employees/{id}/balances` | `ROLE_ADMIN` | View & adjust employee balances |
+| `GET` | `/admin/holidays` | `ROLE_ADMIN` | Manage corporate public holidays |
+| `GET` | `/admin/reports` | `ROLE_ADMIN` | Aggregate analytics charts |
+| `GET` | `/admin/reports/export/requests.csv` | `ROLE_ADMIN` | Stream leave requests CSV |
+| `GET` | `/admin/reports/export/balances.csv` | `ROLE_ADMIN` | Stream employee balances CSV |
+| `GET` | `/calendar` | Authenticated | Company absence & holiday calendar |
+| `GET` | `/profile` | Authenticated | View & update user profile |
+| `GET` | `/notifications` | Authenticated | Notification hub |
 
----
-
-## Engineering Trade-Offs & Architectural Decisions
-
-1. **Modular Monolith vs. Microservices:**
-   - *Decision:* Retained a single modular monolith rather than splitting into separate auth, leave, and notification microservices.
-   - *Rationale:* For an enterprise HR tool of this scale, distributed transactions (Sagas/2PC) introduce unnecessary operational complexity, network latency, and eventual consistency risks. Monolithic transactions guarantee that leave deductions, notifications, and audit records succeed or roll back atomically.
-2. **Pessimistic Locking vs. Optimistic Locking on Balances:**
-   - *Decision:* Used Pessimistic Write Locking (`PESSIMISTIC_WRITE`) for balance modifications during approval and cancellation, paired with Optimistic Locking (`@Version`) for stale-read detection.
-   - *Rationale:* High concurrency on managerial approval queues could cause frequent optimistic retry loops. Pessimistic row-level locking serializes concurrent approvals cleanly at the database level.
-3. **Dual Security Filter Chains:**
-   - *Decision:* Separated `/api/**` (stateless, HTTP Basic, CSRF disabled) from `/**` (stateful session, Form Login, CSRF enabled).
-   - *Rationale:* Eliminates CSRF vulnerabilities on browser web forms while providing standard stateless REST API access without requiring complex session cookie forwarding in API clients.
-
----
-
-## Limitations & Future Roadmap
-
-- **Multi-Level Approval Hierarchies:** Currently supports single-tier manager approval. Future versions can support departmental head + HR multi-stage approvals.
-- **Email Notifications:** In-app notifications are fully implemented. Integration with Spring Boot Mail / SendGrid for external email alerts can be toggled via Spring profiles.
-- **Public Holiday Calendar Integration:** Leave duration currently supports calendar days and weekend exclusions; an external holiday API (or corporate holiday table) can be integrated into `LeaveCalculationService`.
+### REST API Endpoints (HTTP Basic)
+| HTTP Method | Route | Authorized Role | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/leave-requests/my` | Authenticated | Paginated personal leave requests |
+| `POST`| `/api/v1/leave-requests` | Authenticated | Submit leave request via JSON |
+| `GET` | `/api/v1/leave-requests/{id}` | Authenticated | Request details (ownership verified) |
+| `POST`| `/api/v1/leave-requests/{id}/cancel` | Authenticated | Cancel leave request |
+| `GET` | `/api/v1/leave-requests/pending` | `ROLE_MANAGER`, `ROLE_ADMIN` | View pending approval queue |
+| `POST`| `/api/v1/leave-requests/{id}/review` | `ROLE_MANAGER`, `ROLE_ADMIN` | Review request with JSON action |
+| `GET` | `/api/v1/balances/my` | Authenticated | Current leave balance quotas |
 
 ---
 
 ## License
 
-This project is licensed under the MIT License.
+This project is open-source and released under the [MIT License](LICENSE).

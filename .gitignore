@@ -34,3 +34,10 @@ Thumbs.db
 
 ### Log files ###
 *.log
+
+### Local Database & Environment ###
+data/
+*.mv.db
+*.trace.db
+.env
+
