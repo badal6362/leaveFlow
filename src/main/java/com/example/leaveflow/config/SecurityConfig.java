@@ -53,18 +53,24 @@ public class SecurityConfig {
                 .requestMatchers("/css/**", "/js/**", "/images/**", "/webjars/**", "/favicon.ico").permitAll()
                 .requestMatchers("/login", "/access-denied", "/error").permitAll()
                 .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                .requestMatchers("/h2-console/**").permitAll()
 
-                // Manager-only routes
-                .requestMatchers("/manager/**").hasRole("MANAGER")
+                // Admin-only routes
+                .requestMatchers("/admin/**").hasRole("ADMIN")
 
-                // Employee-only submission routes
-                .requestMatchers("/employee/**", "/leave-requests/new", "/leave-requests").hasRole("EMPLOYEE")
+                // Manager routes (accessible to Manager and Admin)
+                .requestMatchers("/manager/**").hasAnyRole("MANAGER", "ADMIN")
 
-                // Authenticated features (calendar, notifications, shared request views)
-                .requestMatchers("/calendar", "/notifications/**", "/leave-requests/**", "/dashboard-redirect").authenticated()
+                // Employee submission routes
+                .requestMatchers("/employee/**", "/leave-requests/new", "/leave-requests").hasAnyRole("EMPLOYEE", "ADMIN")
+
+                // Authenticated features (profile, calendar, notifications, shared request views)
+                .requestMatchers("/profile/**", "/calendar", "/notifications/**", "/leave-requests/**", "/dashboard-redirect").authenticated()
 
                 .anyRequest().authenticated()
             )
+            .csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"))
+            .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
             .formLogin(login -> login
                 .loginPage("/login")
                 .loginProcessingUrl("/login")

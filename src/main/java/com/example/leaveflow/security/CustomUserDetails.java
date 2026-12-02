@@ -11,18 +11,26 @@ import org.springframework.security.core.userdetails.UserDetails;
 public class CustomUserDetails implements UserDetails {
 
     private final Long id;
+    private final String employeeCode;
     private final String fullName;
     private final String email;
     private final String password;
+    private final String department;
+    private final String jobTitle;
+    private final String phone;
     private final Role role;
     private final boolean active;
     private final Collection<? extends GrantedAuthority> authorities;
 
     public CustomUserDetails(User user) {
         this.id = user.getId();
+        this.employeeCode = user.getEmployeeCode();
         this.fullName = user.getFullName();
         this.email = user.getEmail();
         this.password = user.getPasswordHash();
+        this.department = user.getDepartment();
+        this.jobTitle = user.getJobTitle();
+        this.phone = user.getPhone();
         this.role = user.getRole();
         this.active = user.isActive();
         this.authorities = Collections.singletonList(new SimpleGrantedAuthority(user.getRole().name()));
@@ -30,6 +38,22 @@ public class CustomUserDetails implements UserDetails {
 
     public Long getId() {
         return id;
+    }
+
+    public String getEmployeeCode() {
+        return employeeCode;
+    }
+
+    public String getDepartment() {
+        return department;
+    }
+
+    public String getJobTitle() {
+        return jobTitle;
+    }
+
+    public String getPhone() {
+        return phone;
     }
 
     public String getFullName() {
