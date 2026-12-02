@@ -27,4 +27,7 @@ public interface LeaveBalanceRepository extends JpaRepository<LeaveBalance, Long
     @Query("SELECT lb FROM LeaveBalance lb WHERE lb.user.id = :userId AND lb.leaveType = :leaveType")
     Optional<LeaveBalance> findWithLockByUserIdAndLeaveType(@Param("userId") Long userId,
                                                            @Param("leaveType") LeaveType leaveType);
+
+    @Query("SELECT lb FROM LeaveBalance lb JOIN FETCH lb.user u ORDER BY u.department ASC, u.fullName ASC, lb.leaveType ASC")
+    List<LeaveBalance> findAllWithUser();
 }
