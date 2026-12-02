@@ -27,6 +27,9 @@ public class LeavePolicy {
     @Column(name = "exclude_weekends", nullable = false)
     private boolean excludeWeekends = false;
 
+    @Column(name = "exclude_holidays", nullable = false)
+    private boolean excludeHolidays = false;
+
     @Column(name = "max_consecutive_days")
     private Integer maxConsecutiveDays;
 
@@ -41,9 +44,15 @@ public class LeavePolicy {
 
     public LeavePolicy(LeaveType leaveType, Integer defaultAllocatedDays, boolean excludeWeekends,
                        Integer maxConsecutiveDays, String description, boolean active) {
+        this(leaveType, defaultAllocatedDays, excludeWeekends, false, maxConsecutiveDays, description, active);
+    }
+
+    public LeavePolicy(LeaveType leaveType, Integer defaultAllocatedDays, boolean excludeWeekends,
+                       boolean excludeHolidays, Integer maxConsecutiveDays, String description, boolean active) {
         this.leaveType = leaveType;
         this.defaultAllocatedDays = defaultAllocatedDays;
         this.excludeWeekends = excludeWeekends;
+        this.excludeHolidays = excludeHolidays;
         this.maxConsecutiveDays = maxConsecutiveDays;
         this.description = description;
         this.active = active;
@@ -79,6 +88,14 @@ public class LeavePolicy {
 
     public void setExcludeWeekends(boolean excludeWeekends) {
         this.excludeWeekends = excludeWeekends;
+    }
+
+    public boolean isExcludeHolidays() {
+        return excludeHolidays;
+    }
+
+    public void setExcludeHolidays(boolean excludeHolidays) {
+        this.excludeHolidays = excludeHolidays;
     }
 
     public Integer getMaxConsecutiveDays() {
