@@ -39,10 +39,8 @@ CREATE TABLE IF NOT EXISTS leave_requests (
     reviewed_at TIMESTAMP NULL,
     CONSTRAINT fk_leave_request_employee FOREIGN KEY (employee_id) REFERENCES users (id) ON DELETE CASCADE,
     CONSTRAINT fk_leave_request_reviewed_by FOREIGN KEY (reviewed_by) REFERENCES users (id) ON DELETE SET NULL,
-    CONSTRAINT chk_leave_request_dates CHECK (start_date <= end_date)
+    CONSTRAINT chk_leave_request_dates CHECK (start_date <= end_date),
+    INDEX idx_leave_request_employee (employee_id),
+    INDEX idx_leave_request_status (status),
+    INDEX idx_leave_request_dates (start_date, end_date)
 );
-
--- Indexes for performance
-CREATE INDEX IF NOT EXISTS idx_leave_request_employee ON leave_requests (employee_id);
-CREATE INDEX IF NOT EXISTS idx_leave_request_status ON leave_requests (status);
-CREATE INDEX IF NOT EXISTS idx_leave_request_dates ON leave_requests (start_date, end_date);

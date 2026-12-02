@@ -2,10 +2,10 @@
 
 -- 1. Add Concurrency Versioning and Cancellation Columns to leave_requests
 ALTER TABLE leave_requests
-    ADD COLUMN IF NOT EXISTS version BIGINT NOT NULL DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS cancelled_by BIGINT NULL,
-    ADD COLUMN IF NOT EXISTS cancelled_at TIMESTAMP NULL,
-    ADD COLUMN IF NOT EXISTS cancellation_reason VARCHAR(500) NULL;
+    ADD COLUMN version BIGINT NOT NULL DEFAULT 0,
+    ADD COLUMN cancelled_by BIGINT NULL,
+    ADD COLUMN cancelled_at TIMESTAMP NULL,
+    ADD COLUMN cancellation_reason VARCHAR(500) NULL;
 
 -- Add Foreign Key for cancelled_by
 ALTER TABLE leave_requests
@@ -13,7 +13,7 @@ ALTER TABLE leave_requests
 
 -- 2. Add Concurrency Versioning to leave_balances
 ALTER TABLE leave_balances
-    ADD COLUMN IF NOT EXISTS version BIGINT NOT NULL DEFAULT 0;
+    ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
 
 -- 3. Create Audit Events Table
 CREATE TABLE IF NOT EXISTS audit_events (
