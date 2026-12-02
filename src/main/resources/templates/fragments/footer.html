@@ -2,10 +2,29 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head></head>
 <body>
-<footer th:fragment="footer" class="app-footer">
-    <div class="container-fluid px-3 px-md-4">
-        <span>LeaveFlow &mdash; Internal Leave Management System</span>
-    </div>
-</footer>
+<div th:fragment="footer">
+    <footer class="app-footer">
+        <div class="container-fluid px-3 px-md-4 d-flex flex-column flex-sm-row justify-content-between align-items-center gap-1">
+            <span>LeaveFlow &mdash; Enterprise Leave Management System</span>
+            <span class="text-muted">Spring Boot 3 &bull; Role-Based Access Control</span>
+        </div>
+    </footer>
+
+    <!-- Shared Accessible Confirmation Dialog -->
+    <dialog id="lf-confirm-dialog" class="lf-dialog" aria-labelledby="lf-confirm-title">
+        <div class="lf-dialog-header">
+            <h1 id="lf-confirm-title" class="lf-dialog-title">Confirm action</h1>
+        </div>
+        <div class="lf-dialog-body">
+            <p id="lf-confirm-message" class="mb-0"></p>
+        </div>
+        <form method="dialog" class="lf-dialog-footer">
+            <button type="submit" value="cancel" class="btn btn-secondary btn-sm" autofocus>Cancel</button>
+            <button type="submit" value="confirm" id="lf-confirm-submit" class="btn btn-primary btn-sm">Confirm</button>
+        </form>
+    </dialog>
+
+    <script th:src="@{/js/app.js}" defer></script>
+</div>
 </body>
 </html>

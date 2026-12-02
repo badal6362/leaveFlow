@@ -1,81 +1,181 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
 <head></head>
+
 <body>
-<header th:fragment="navbar" class="app-navbar sticky-top">
-    <div class="container-fluid px-3 px-md-4">
-        <div class="d-flex align-items-center justify-content-between">
+   <header th:fragment="navbar" class="app-navbar sticky-top">
+      <a href="#main-content" class="skip-link">Skip to main content</a>
+      <div class="container-fluid px-3 px-md-4">
+         <div class="d-flex align-items-center justify-content-between gap-2">
             <!-- Brand & Navigation Links -->
-            <div class="d-flex align-items-center gap-4">
-                <a class="app-brand" th:href="@{/dashboard-redirect}">
-                    <span class="app-brand-mark">LF</span>
-                    <span>LeaveFlow</span>
-                </a>
+            <div class="d-flex align-items-center gap-3 gap-xl-4">
+               <a class="app-brand" th:href="@{/dashboard-redirect}">
+                  <span class="app-brand-mark" aria-hidden="true">LF</span>
+                  <span>LeaveFlow</span>
+               </a>
 
-                <nav class="d-none d-lg-flex align-items-center gap-1" sec:authorize="isAuthenticated()">
-                    <!-- Employee Nav Links -->
-                    <a class="app-nav-link" th:href="@{/employee/dashboard}" sec:authorize="hasRole('EMPLOYEE')">
-                        Dashboard
-                    </a>
-                    <a class="app-nav-link" th:href="@{/leave-requests/new}" sec:authorize="hasRole('EMPLOYEE')">
-                        Apply for Leave
-                    </a>
+               <nav class="d-none d-lg-flex align-items-center gap-1" aria-label="Primary"
+                  sec:authorize="isAuthenticated()">
+                  <!-- Admin Nav Links -->
+                  <a class="app-nav-link" th:href="@{/admin/dashboard}"
+                     th:attr="aria-current=${currentPath == '/admin/dashboard' ? 'page' : null}"
+                     sec:authorize="hasRole('ADMIN')">
+                     Dashboard
+                  </a>
+                  <a class="app-nav-link" th:href="@{/admin/employees}"
+                     th:attr="aria-current=${currentPath != null and #strings.startsWith(currentPath, '/admin/employees') ? 'page' : null}"
+                     sec:authorize="hasRole('ADMIN')">
+                     Employees
+                  </a>
+                  <a class="app-nav-link" th:href="@{/admin/policies}"
+                     th:attr="aria-current=${currentPath == '/admin/policies' ? 'page' : null}"
+                     sec:authorize="hasRole('ADMIN')">
+                     Policies
+                  </a>
+                  <a class="app-nav-link" th:href="@{/admin/holidays}"
+                     th:attr="aria-current=${currentPath == '/admin/holidays' ? 'page' : null}"
+                     sec:authorize="hasRole('ADMIN')">
+                     Holidays
+                  </a>
+                  <a class="app-nav-link" th:href="@{/admin/reports}"
+                     th:attr="aria-current=${currentPath != null and #strings.startsWith(currentPath, '/admin/reports') ? 'page' : null}"
+                     sec:authorize="hasRole('ADMIN')">
+                     Reports
+                  </a>
 
-                    <!-- Manager Nav Links -->
-                    <a class="app-nav-link" th:href="@{/manager/dashboard}" sec:authorize="hasRole('MANAGER')">
-                        Review Queue
-                    </a>
-                    <a class="app-nav-link" th:href="@{/manager/requests}" sec:authorize="hasRole('MANAGER')">
-                        All Requests
-                    </a>
-                    <a class="app-nav-link" th:href="@{/manager/audit-logs}" sec:authorize="hasRole('MANAGER')">
-                        Audit Logs
-                    </a>
-                    <a class="app-nav-link" th:href="@{/manager/policies}" sec:authorize="hasRole('MANAGER')">
-                        Policies
-                    </a>
+                  <!-- Manager Nav Links -->
+                  <a class="app-nav-link" th:href="@{/manager/dashboard}"
+                     th:attr="aria-current=${currentPath == '/manager/dashboard' ? 'page' : null}"
+                     sec:authorize="hasRole('MANAGER') and !hasRole('ADMIN')">
+                     Review Queue
+                  </a>
+                  <a class="app-nav-link" th:href="@{/manager/requests}"
+                     th:attr="aria-current=${currentPath != null and #strings.startsWith(currentPath, '/manager/requests') ? 'page' : null}"
+                     sec:authorize="hasRole('MANAGER') and !hasRole('ADMIN')">
+                     All Requests
+                  </a>
+                  <a class="app-nav-link" th:href="@{/manager/audit-logs}"
+                     th:attr="aria-current=${currentPath == '/manager/audit-logs' ? 'page' : null}"
+                     sec:authorize="hasRole('MANAGER') and !hasRole('ADMIN')">
+                     Audit Logs
+                  </a>
+                  <a class="app-nav-link" th:href="@{/manager/policies}"
+                     th:attr="aria-current=${currentPath == '/manager/policies' ? 'page' : null}"
+                     sec:authorize="hasRole('MANAGER') and !hasRole('ADMIN')">
+                     Policies
+                  </a>
 
-                    <!-- Shared Nav Links -->
-                    <a class="app-nav-link" th:href="@{/calendar}">
-                        Calendar
-                    </a>
-                    <a class="app-nav-link" th:href="@{/notifications}">
-                        Notifications
-                    </a>
-                </nav>
+                  <!-- Employee Nav Links -->
+                  <a class="app-nav-link" th:href="@{/employee/dashboard}"
+                     th:attr="aria-current=${currentPath == '/employee/dashboard' ? 'page' : null}"
+                     sec:authorize="hasRole('EMPLOYEE')">
+                     Dashboard
+                  </a>
+                  <a class="app-nav-link" th:href="@{/leave-requests/new}"
+                     th:attr="aria-current=${currentPath == '/leave-requests/new' ? 'page' : null}"
+                     sec:authorize="hasRole('EMPLOYEE')">
+                     Apply for Leave
+                  </a>
+
+                  <!-- Shared Nav Links -->
+                  <a class="app-nav-link" th:href="@{/calendar}"
+                     th:attr="aria-current=${currentPath == '/calendar' ? 'page' : null}">
+                     Calendar
+                  </a>
+                  <a class="app-nav-link d-inline-flex align-items-center gap-1" th:href="@{/notifications}"
+                     th:attr="aria-current=${currentPath == '/notifications' ? 'page' : null}">
+                     <span>Notifications</span>
+                     <span class="badge rounded-pill bg-danger tabular-nums" style="font-size: 0.65rem;"
+                        th:if="${unreadNotificationCount != null and unreadNotificationCount > 0}"
+                        th:text="${unreadNotificationCount}">1</span>
+                  </a>
+               </nav>
             </div>
 
             <!-- User Info and Logout -->
-            <div class="d-flex align-items-center gap-3" sec:authorize="isAuthenticated()">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="fw-semibold small text-dark d-none d-sm-inline"
-                          th:text="${user != null ? user.fullName : #authentication.name}">User Name</span>
-                    <span class="role-pill manager" sec:authorize="hasRole('MANAGER')">Manager</span>
-                    <span class="role-pill employee" sec:authorize="hasRole('EMPLOYEE')">Employee</span>
-                </div>
+            <div class="d-flex align-items-center gap-2 gap-md-3" sec:authorize="isAuthenticated()">
+               <div class="d-flex align-items-center gap-2">
+                  <a th:href="@{/profile}"
+                     class="text-decoration-none d-inline-flex align-items-center gap-2 px-2 py-1 rounded"
+                     th:attr="aria-current=${currentPath == '/profile' ? 'page' : null}">
+                     <span class="nav-avatar" aria-hidden="true"
+                        th:text="${user != null and user.fullName != null ? #strings.substring(user.fullName, 0, 1) : 'U'}">U</span>
+                     <span class="fw-semibold small text-dark d-none d-sm-inline"
+                        th:text="${user != null ? user.fullName : #authentication.name}">User Name</span>
+                  </a>
+                  <span class="role-pill admin" sec:authorize="hasRole('ADMIN')">Admin</span>
+                  <span class="role-pill manager"
+                     sec:authorize="hasRole('MANAGER') and !hasRole('ADMIN')">Manager</span>
+                  <span class="role-pill employee" sec:authorize="hasRole('EMPLOYEE')">Employee</span>
+               </div>
 
-                <form th:action="@{/logout}" method="post" class="m-0">
-                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                    <button type="submit" class="btn btn-secondary btn-sm" title="Sign out">
-                        Sign out
-                    </button>
-                </form>
+               <form th:action="@{/logout}" method="post" class="m-0">
+                  <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                  <button type="submit" class="btn btn-secondary btn-sm">
+                     Sign out
+                  </button>
+               </form>
             </div>
-        </div>
+         </div>
 
-        <!-- Mobile Nav Sub-bar -->
-        <div class="d-flex d-lg-none flex-wrap gap-2 pt-2 mt-2 border-top" sec:authorize="isAuthenticated()">
-            <a class="app-nav-link small py-1" th:href="@{/employee/dashboard}" sec:authorize="hasRole('EMPLOYEE')">Dashboard</a>
-            <a class="app-nav-link small py-1" th:href="@{/leave-requests/new}" sec:authorize="hasRole('EMPLOYEE')">Apply</a>
-            <a class="app-nav-link small py-1" th:href="@{/manager/dashboard}" sec:authorize="hasRole('MANAGER')">Queue</a>
-            <a class="app-nav-link small py-1" th:href="@{/manager/requests}" sec:authorize="hasRole('MANAGER')">All Requests</a>
-            <a class="app-nav-link small py-1" th:href="@{/manager/audit-logs}" sec:authorize="hasRole('MANAGER')">Audits</a>
-            <a class="app-nav-link small py-1" th:href="@{/manager/policies}" sec:authorize="hasRole('MANAGER')">Policies</a>
-            <a class="app-nav-link small py-1" th:href="@{/calendar}">Calendar</a>
-            <a class="app-nav-link small py-1" th:href="@{/notifications}">Notifications</a>
-        </div>
-    </div>
-</header>
+         <!-- Mobile Nav Sub-bar -->
+         <nav class="d-flex d-lg-none flex-wrap gap-1 pt-2 mt-2 border-top" aria-label="Mobile"
+            sec:authorize="isAuthenticated()">
+            <!-- Admin Mobile Links -->
+            <a class="app-nav-link small py-1" th:href="@{/admin/dashboard}"
+               th:attr="aria-current=${currentPath == '/admin/dashboard' ? 'page' : null}"
+               sec:authorize="hasRole('ADMIN')">Dashboard</a>
+            <a class="app-nav-link small py-1" th:href="@{/admin/employees}"
+               th:attr="aria-current=${currentPath != null and #strings.startsWith(currentPath, '/admin/employees') ? 'page' : null}"
+               sec:authorize="hasRole('ADMIN')">Employees</a>
+            <a class="app-nav-link small py-1" th:href="@{/admin/policies}"
+               th:attr="aria-current=${currentPath == '/admin/policies' ? 'page' : null}"
+               sec:authorize="hasRole('ADMIN')">Policies</a>
+            <a class="app-nav-link small py-1" th:href="@{/admin/holidays}"
+               th:attr="aria-current=${currentPath == '/admin/holidays' ? 'page' : null}"
+               sec:authorize="hasRole('ADMIN')">Holidays</a>
+            <a class="app-nav-link small py-1" th:href="@{/admin/reports}"
+               th:attr="aria-current=${currentPath != null and #strings.startsWith(currentPath, '/admin/reports') ? 'page' : null}"
+               sec:authorize="hasRole('ADMIN')">Reports</a>
+
+            <!-- Manager Mobile Links -->
+            <a class="app-nav-link small py-1" th:href="@{/manager/dashboard}"
+               th:attr="aria-current=${currentPath == '/manager/dashboard' ? 'page' : null}"
+               sec:authorize="hasRole('MANAGER') and !hasRole('ADMIN')">Queue</a>
+            <a class="app-nav-link small py-1" th:href="@{/manager/requests}"
+               th:attr="aria-current=${currentPath != null and #strings.startsWith(currentPath, '/manager/requests') ? 'page' : null}"
+               sec:authorize="hasRole('MANAGER') and !hasRole('ADMIN')">Requests</a>
+            <a class="app-nav-link small py-1" th:href="@{/manager/audit-logs}"
+               th:attr="aria-current=${currentPath == '/manager/audit-logs' ? 'page' : null}"
+               sec:authorize="hasRole('MANAGER') and !hasRole('ADMIN')">Audits</a>
+            <a class="app-nav-link small py-1" th:href="@{/manager/policies}"
+               th:attr="aria-current=${currentPath == '/manager/policies' ? 'page' : null}"
+               sec:authorize="hasRole('MANAGER') and !hasRole('ADMIN')">Policies</a>
+
+            <!-- Employee Mobile Links -->
+            <a class="app-nav-link small py-1" th:href="@{/employee/dashboard}"
+               th:attr="aria-current=${currentPath == '/employee/dashboard' ? 'page' : null}"
+               sec:authorize="hasRole('EMPLOYEE')">Dashboard</a>
+            <a class="app-nav-link small py-1" th:href="@{/leave-requests/new}"
+               th:attr="aria-current=${currentPath == '/leave-requests/new' ? 'page' : null}"
+               sec:authorize="hasRole('EMPLOYEE')">Apply</a>
+
+            <!-- Shared Mobile Links -->
+            <a class="app-nav-link small py-1" th:href="@{/calendar}"
+               th:attr="aria-current=${currentPath == '/calendar' ? 'page' : null}">Calendar</a>
+            <a class="app-nav-link small py-1 d-inline-flex align-items-center gap-1" th:href="@{/notifications}"
+               th:attr="aria-current=${currentPath == '/notifications' ? 'page' : null}">
+               <span>Notifications</span>
+               <span class="badge rounded-pill bg-danger tabular-nums" style="font-size: 0.65rem;"
+                  th:if="${unreadNotificationCount != null and unreadNotificationCount > 0}"
+                  th:text="${unreadNotificationCount}">1</span>
+            </a>
+            <a class="app-nav-link small py-1" th:href="@{/profile}"
+               th:attr="aria-current=${currentPath == '/profile' ? 'page' : null}">Profile</a>
+         </nav>
+      </div>
+   </header>
 </body>
+
 </html>

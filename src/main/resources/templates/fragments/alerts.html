@@ -6,16 +6,19 @@
     <!-- Success Feedback Alert -->
     <div th:if="${successMessage}" class="app-alert app-alert-success" role="alert">
         <span th:text="${successMessage}">Operation completed successfully.</span>
+        <button type="button" class="app-alert-close" data-dismiss-alert aria-label="Dismiss success message">&times;</button>
     </div>
 
     <!-- Error Alert -->
     <div th:if="${errorMessage}" class="app-alert app-alert-danger" role="alert">
         <span th:text="${errorMessage}">An error occurred.</span>
+        <button type="button" class="app-alert-close" data-dismiss-alert aria-label="Dismiss error message">&times;</button>
     </div>
 
     <!-- Logout Alert -->
-    <div th:if="${logoutMessage}" class="app-alert app-alert-info" role="alert">
+    <div th:if="${logoutMessage}" class="app-alert app-alert-info" role="status">
         <span th:text="${logoutMessage}">You have been signed out.</span>
+        <button type="button" class="app-alert-close" data-dismiss-alert aria-label="Dismiss notice">&times;</button>
     </div>
 </div>
 </body>
