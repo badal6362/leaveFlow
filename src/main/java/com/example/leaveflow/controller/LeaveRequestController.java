@@ -29,23 +29,40 @@ public class LeaveRequestController {
 
     private final LeaveService leaveService;
     private final com.example.leaveflow.service.UserService userService;
+    private final com.example.leaveflow.service.LeavePolicyService leavePolicyService;
+    private final com.example.leaveflow.service.HolidayService holidayService;
 
-    public LeaveRequestController(LeaveService leaveService, com.example.leaveflow.service.UserService userService) {
+    public LeaveRequestController(LeaveService leaveService,
+            com.example.leaveflow.service.UserService userService,
+            com.example.leaveflow.service.LeavePolicyService leavePolicyService,
+            com.example.leaveflow.service.HolidayService holidayService) {
         this.leaveService = leaveService;
         this.userService = userService;
+        this.leavePolicyService = leavePolicyService;
+        this.holidayService = holidayService;
+    }
+
+    private void populateFormAttributes(Model model, Long employeeId, Object userObj) {
+        model.addAttribute("user", userObj);
+        model.addAttribute("leaveTypes", LeaveType.values());
+        model.addAttribute("balances", leaveService.getEmployeeBalances(employeeId));
+        model.addAttribute("policies", leavePolicyService.getActivePolicies());
+        model.addAttribute("holidayDates", holidayService.getActiveHolidays().stream()
+                .map(h -> h.getHolidayDate().toString())
+                .toList());
     }
 
     @GetMapping("/new")
     public String showRequestForm(Model model,
-                                  @AuthenticationPrincipal CustomUserDetails userDetails,
-                                  org.springframework.security.core.Authentication authentication) {
-        Long employeeId = userDetails != null ? userDetails.getId() : userService.getByEmail(authentication.getName()).getId();
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            org.springframework.security.core.Authentication authentication) {
+        Long employeeId = userDetails != null ? userDetails.getId()
+                : userService.getByEmail(authentication.getName()).getId();
         if (!model.containsAttribute("leaveRequestForm")) {
             model.addAttribute("leaveRequestForm", new LeaveRequestForm());
         }
-        model.addAttribute("user", userDetails != null ? userDetails : userService.getByEmail(authentication.getName()));
-        model.addAttribute("leaveTypes", LeaveType.values());
-        model.addAttribute("balances", leaveService.getEmployeeBalances(employeeId));
+        Object userObj = userDetails != null ? userDetails : userService.getByEmail(authentication.getName());
+        populateFormAttributes(model, employeeId, userObj);
         return "employee/request-form";
     }
 
@@ -58,17 +75,18 @@ public class LeaveRequestController {
             Model model,
             RedirectAttributes redirectAttributes) {
 
-        Long employeeId = userDetails != null ? userDetails.getId() : userService.getByEmail(authentication.getName()).getId();
+        Long employeeId = userDetails != null ? userDetails.getId()
+                : userService.getByEmail(authentication.getName()).getId();
 
         // Additional date validation check before service invocation
-        if (form.getStartDate() != null && form.getEndDate() != null && form.getStartDate().isAfter(form.getEndDate())) {
+        if (form.getStartDate() != null && form.getEndDate() != null
+                && form.getStartDate().isAfter(form.getEndDate())) {
             bindingResult.rejectValue("endDate", "error.endDate", "End date cannot be earlier than start date.");
         }
 
         if (bindingResult.hasErrors()) {
-            model.addAttribute("user", userDetails != null ? userDetails : userService.getByEmail(authentication.getName()));
-            model.addAttribute("leaveTypes", LeaveType.values());
-            model.addAttribute("balances", leaveService.getEmployeeBalances(employeeId));
+            Object userObj = userDetails != null ? userDetails : userService.getByEmail(authentication.getName());
+            populateFormAttributes(model, employeeId, userObj);
             return "employee/request-form";
         }
 
@@ -77,10 +95,10 @@ public class LeaveRequestController {
             redirectAttributes.addFlashAttribute("successMessage",
                     "Your leave request has been submitted successfully and is awaiting manager review.");
             return "redirect:/employee/dashboard";
-        } catch (InvalidLeaveRequestException | OverlappingLeaveRequestException | InsufficientLeaveBalanceException ex) {
-            model.addAttribute("user", userDetails != null ? userDetails : userService.getByEmail(authentication.getName()));
-            model.addAttribute("leaveTypes", LeaveType.values());
-            model.addAttribute("balances", leaveService.getEmployeeBalances(employeeId));
+        } catch (InvalidLeaveRequestException | OverlappingLeaveRequestException
+                | InsufficientLeaveBalanceException ex) {
+            Object userObj = userDetails != null ? userDetails : userService.getByEmail(authentication.getName());
+            populateFormAttributes(model, employeeId, userObj);
             model.addAttribute("errorMessage", ex.getMessage());
             return "employee/request-form";
         }
@@ -93,13 +111,15 @@ public class LeaveRequestController {
             org.springframework.security.core.Authentication authentication,
             Model model) {
 
-        Long currentUserId = userDetails != null ? userDetails.getId() : userService.getByEmail(authentication.getName()).getId();
+        Long currentUserId = userDetails != null ? userDetails.getId()
+                : userService.getByEmail(authentication.getName()).getId();
         boolean isManager = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_MANAGER"));
+                .anyMatch(a -> a.getAuthority().equals("ROLE_MANAGER") || a.getAuthority().equals("ROLE_ADMIN"));
 
         LeaveRequest request = leaveService.getRequestDetails(id, currentUserId, isManager);
         model.addAttribute("request", request);
-        model.addAttribute("user", userDetails != null ? userDetails : userService.getByEmail(authentication.getName()));
+        model.addAttribute("user",
+                userDetails != null ? userDetails : userService.getByEmail(authentication.getName()));
         model.addAttribute("isManager", isManager);
         return "employee/request-details";
     }
@@ -112,9 +132,10 @@ public class LeaveRequestController {
             org.springframework.security.core.Authentication authentication,
             RedirectAttributes redirectAttributes) {
 
-        Long currentUserId = userDetails != null ? userDetails.getId() : userService.getByEmail(authentication.getName()).getId();
+        Long currentUserId = userDetails != null ? userDetails.getId()
+                : userService.getByEmail(authentication.getName()).getId();
         boolean isManager = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_MANAGER"));
+                .anyMatch(a -> a.getAuthority().equals("ROLE_MANAGER") || a.getAuthority().equals("ROLE_ADMIN"));
 
         try {
             LeaveRequest cancelled = leaveService.cancelRequest(id, currentUserId, cancellationReason, isManager);

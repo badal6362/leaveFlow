@@ -49,7 +49,7 @@ public class LeaveRequestApiController {
 
     private boolean isManager(Authentication authentication) {
         return authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_MANAGER"));
+                .anyMatch(a -> a.getAuthority().equals("ROLE_MANAGER") || a.getAuthority().equals("ROLE_ADMIN"));
     }
 
     @GetMapping("/balances/my")
@@ -114,7 +114,7 @@ public class LeaveRequestApiController {
     }
 
     @GetMapping("/leave-requests/pending")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public ResponseEntity<List<LeaveRequestResponseDto>> getPendingRequests() {
         List<LeaveRequest> pending = leaveService.getPendingRequests();
         List<LeaveRequestResponseDto> dtos = pending.stream()
@@ -124,7 +124,7 @@ public class LeaveRequestApiController {
     }
 
     @PostMapping("/leave-requests/{id}/review")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public ResponseEntity<LeaveRequestResponseDto> reviewRequest(
             @PathVariable("id") Long id,
             @Valid @RequestBody ReviewRequestDto reviewDto,

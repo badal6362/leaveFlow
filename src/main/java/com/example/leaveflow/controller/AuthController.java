@@ -43,6 +43,11 @@ public class AuthController {
         if (userDetails == null) {
             return "redirect:/login";
         }
+        boolean isAdmin = userDetails.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        if (isAdmin) {
+            return "redirect:/admin/dashboard";
+        }
         boolean isManager = userDetails.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_MANAGER"));
         if (isManager) {

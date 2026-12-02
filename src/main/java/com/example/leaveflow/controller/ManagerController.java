@@ -116,9 +116,20 @@ public class ManagerController {
         LeaveRequest request = leaveService.getRequestDetails(id, managerId, true);
         LeaveBalance balance = leaveService.getEmployeeBalance(request.getEmployee().getId(), request.getLeaveType());
 
+        List<LeaveRequest> teamConflicts = java.util.Collections.emptyList();
+        if (request.getEmployee() != null && request.getEmployee().getDepartment() != null) {
+            teamConflicts = leaveService.getTeamAbsenceConflicts(
+                    request.getEmployee().getDepartment(),
+                    request.getStartDate(),
+                    request.getEndDate(),
+                    request.getId()
+            );
+        }
+
         model.addAttribute("user", resolveUserPrincipal(userDetails, authentication));
         model.addAttribute("request", request);
         model.addAttribute("balance", balance);
+        model.addAttribute("teamConflicts", teamConflicts);
         return "manager/request-review";
     }
 
@@ -195,6 +206,7 @@ public class ManagerController {
             @PathVariable("leaveType") LeaveType leaveType,
             @RequestParam("defaultAllocatedDays") Integer defaultAllocatedDays,
             @RequestParam(value = "excludeWeekends", defaultValue = "false") boolean excludeWeekends,
+            @RequestParam(value = "excludeHolidays", defaultValue = "false") boolean excludeHolidays,
             @RequestParam(value = "maxConsecutiveDays", required = false) Integer maxConsecutiveDays,
             @RequestParam("description") String description,
             @RequestParam(value = "active", defaultValue = "false") boolean active,
@@ -210,6 +222,7 @@ public class ManagerController {
                     leaveType,
                     defaultAllocatedDays,
                     excludeWeekends,
+                    excludeHolidays,
                     maxConsecutiveDays,
                     description,
                     active,
