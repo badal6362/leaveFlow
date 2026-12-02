@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -58,6 +59,9 @@ class LeaveServiceTest {
     @Mock
     private NotificationService notificationService;
 
+    @Mock
+    private com.example.leaveflow.repository.LeavePolicyRepository leavePolicyRepository;
+
     @InjectMocks
     private LeaveService leaveService;
 
@@ -85,7 +89,7 @@ class LeaveServiceTest {
         LeaveRequestForm form = new LeaveRequestForm(LeaveType.ANNUAL, start, end, "Doctor appointment");
 
         when(userRepository.findById(10L)).thenReturn(Optional.of(employee));
-        when(leaveCalculationService.calculateRequestedDays(start, end)).thenReturn(3);
+        when(leaveCalculationService.calculateDays(eq(start), eq(end), anyBoolean())).thenReturn(3);
         when(leaveRequestRepository.findOverlappingRequests(eq(10L), eq(start), eq(end), any()))
                 .thenReturn(Collections.emptyList());
         when(leaveBalanceRepository.findByUserIdAndLeaveType(10L, LeaveType.ANNUAL))
@@ -113,12 +117,61 @@ class LeaveServiceTest {
         existing.setStatus(LeaveRequestStatus.PENDING);
 
         when(userRepository.findById(10L)).thenReturn(Optional.of(employee));
-        when(leaveCalculationService.calculateRequestedDays(start, end)).thenReturn(3);
+        when(leaveCalculationService.calculateDays(eq(start), eq(end), anyBoolean())).thenReturn(3);
         when(leaveRequestRepository.findOverlappingRequests(eq(10L), eq(start), eq(end), any()))
                 .thenReturn(List.of(existing));
 
         assertThrows(OverlappingLeaveRequestException.class, () -> leaveService.createLeaveRequest(10L, form));
         verify(leaveRequestRepository, never()).save(any(LeaveRequest.class));
+    }
+
+    @Test
+    @DisplayName("Enforce policy rules when leave policy excludes weekends")
+    void testCreateLeaveRequestWithPolicyExcludingWeekends() {
+        LocalDate start = LocalDate.of(2026, 11, 6); // Friday
+        LocalDate end = LocalDate.of(2026, 11, 9);   // Monday
+        LeaveRequestForm form = new LeaveRequestForm(LeaveType.ANNUAL, start, end, "Extended weekend trip");
+
+        com.example.leaveflow.entity.LeavePolicy policy = new com.example.leaveflow.entity.LeavePolicy(
+                LeaveType.ANNUAL, 20, true, 10, "Excludes weekends", true);
+
+        when(userRepository.findById(10L)).thenReturn(Optional.of(employee));
+        when(leavePolicyRepository.findByLeaveType(LeaveType.ANNUAL)).thenReturn(Optional.of(policy));
+        when(leaveCalculationService.calculateDays(start, end, true)).thenReturn(2); // Friday and Monday only
+        when(leaveRequestRepository.findOverlappingRequests(eq(10L), eq(start), eq(end), any()))
+                .thenReturn(Collections.emptyList());
+        when(leaveBalanceRepository.findByUserIdAndLeaveType(10L, LeaveType.ANNUAL))
+                .thenReturn(Optional.of(annualBalance));
+        when(leaveRequestRepository.save(any(LeaveRequest.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        LeaveRequest created = leaveService.createLeaveRequest(10L, form);
+
+        assertNotNull(created);
+        assertEquals(2, created.getDaysRequested());
+        verify(leaveCalculationService).calculateDays(start, end, true);
+    }
+
+    @Test
+    @DisplayName("Reject leave request when requested duration exceeds policy max consecutive days limit")
+    void testCreateLeaveRequestExceedingPolicyMaxConsecutiveDaysFails() {
+        LocalDate start = LocalDate.of(2026, 11, 1);
+        LocalDate end = LocalDate.of(2026, 11, 20); // 20 days
+        LeaveRequestForm form = new LeaveRequestForm(LeaveType.ANNUAL, start, end, "Very long break");
+
+        com.example.leaveflow.entity.LeavePolicy policy = new com.example.leaveflow.entity.LeavePolicy(
+                LeaveType.ANNUAL, 20, false, 14, "Max 14 consecutive days", true);
+
+        when(userRepository.findById(10L)).thenReturn(Optional.of(employee));
+        when(leavePolicyRepository.findByLeaveType(LeaveType.ANNUAL)).thenReturn(Optional.of(policy));
+        when(leaveCalculationService.calculateDays(start, end, false)).thenReturn(20);
+
+        com.example.leaveflow.exception.InvalidLeaveRequestException ex = assertThrows(
+                com.example.leaveflow.exception.InvalidLeaveRequestException.class,
+                () -> leaveService.createLeaveRequest(10L, form)
+        );
+
+        org.junit.jupiter.api.Assertions.assertTrue(ex.getMessage().contains("exceeds maximum policy limit of 14 consecutive days"));
+        verify(leaveRequestRepository, never()).save(any());
     }
 
     @Test
@@ -148,6 +201,12 @@ class LeaveServiceTest {
 
         verify(leaveBalanceRepository, times(1)).save(annualBalance);
         verify(leaveRequestRepository, times(1)).save(request);
+        verify(notificationService, times(1)).sendNotification(
+                eq(employee),
+                eq("Leave Request Approved"),
+                any(),
+                eq("/leave-requests/50")
+        );
     }
 
     @Test

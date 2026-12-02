@@ -86,4 +86,32 @@ class LeaveCalculationServiceTest {
         int workingDays = calculationService.calculateWorkingDays(saturday, sunday);
         assertEquals(0, workingDays);
     }
+
+    @Test
+    @DisplayName("Should exclude public holidays from working days calculation")
+    void testCalculateDaysWithHolidayExclusion() {
+        LocalDate monday = LocalDate.of(2026, 11, 2);
+        LocalDate friday = LocalDate.of(2026, 11, 6);
+        // Wednesday Nov 4 is a public holiday
+        LocalDate holiday = LocalDate.of(2026, 11, 4);
+        java.util.Set<LocalDate> holidays = java.util.Collections.singleton(holiday);
+
+        int qualifyingDays = calculationService.calculateDaysWithHolidaySet(monday, friday, true, holidays);
+        // Mon, Tue, Thu, Fri = 4 days (Wednesday excluded as holiday)
+        assertEquals(4, qualifyingDays);
+    }
+
+    @Test
+    @DisplayName("Should not double-deduct holiday that falls on Saturday or Sunday")
+    void testHolidayFallingOnWeekendNotDoubleCounted() {
+        LocalDate friday = LocalDate.of(2026, 11, 6);
+        LocalDate monday = LocalDate.of(2026, 11, 9);
+        // Saturday Nov 7 is also listed as holiday
+        LocalDate satHoliday = LocalDate.of(2026, 11, 7);
+        java.util.Set<LocalDate> holidays = java.util.Collections.singleton(satHoliday);
+
+        int qualifyingDays = calculationService.calculateDaysWithHolidaySet(friday, monday, true, holidays);
+        // Friday and Monday = 2 days
+        assertEquals(2, qualifyingDays);
+    }
 }
