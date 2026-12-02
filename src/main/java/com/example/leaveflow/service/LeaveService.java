@@ -5,6 +5,7 @@ import com.example.leaveflow.dto.LeaveRequestForm;
 import com.example.leaveflow.dto.LeaveRequestSearchCriteria;
 import com.example.leaveflow.entity.AuditEventAction;
 import com.example.leaveflow.entity.LeaveBalance;
+import com.example.leaveflow.entity.LeavePolicy;
 import com.example.leaveflow.entity.LeaveRequest;
 import com.example.leaveflow.entity.LeaveRequestStatus;
 import com.example.leaveflow.entity.Role;
@@ -15,6 +16,7 @@ import com.example.leaveflow.exception.InvalidStateTransitionException;
 import com.example.leaveflow.exception.OverlappingLeaveRequestException;
 import com.example.leaveflow.exception.ResourceNotFoundException;
 import com.example.leaveflow.repository.LeaveBalanceRepository;
+import com.example.leaveflow.repository.LeavePolicyRepository;
 import com.example.leaveflow.repository.LeaveRequestRepository;
 import com.example.leaveflow.repository.LeaveRequestSpecifications;
 import com.example.leaveflow.repository.UserRepository;
@@ -44,19 +46,22 @@ public class LeaveService {
     private final LeaveCalculationService leaveCalculationService;
     private final AuditService auditService;
     private final NotificationService notificationService;
+    private final LeavePolicyRepository leavePolicyRepository;
 
     public LeaveService(LeaveRequestRepository leaveRequestRepository,
-                        LeaveBalanceRepository leaveBalanceRepository,
-                        UserRepository userRepository,
-                        LeaveCalculationService leaveCalculationService,
-                        AuditService auditService,
-                        NotificationService notificationService) {
+            LeaveBalanceRepository leaveBalanceRepository,
+            UserRepository userRepository,
+            LeaveCalculationService leaveCalculationService,
+            AuditService auditService,
+            NotificationService notificationService,
+            LeavePolicyRepository leavePolicyRepository) {
         this.leaveRequestRepository = leaveRequestRepository;
         this.leaveBalanceRepository = leaveBalanceRepository;
         this.userRepository = userRepository;
         this.leaveCalculationService = leaveCalculationService;
         this.auditService = auditService;
         this.notificationService = notificationService;
+        this.leavePolicyRepository = leavePolicyRepository;
     }
 
     /**
@@ -71,10 +76,28 @@ public class LeaveService {
             throw new AccessDeniedException("Only employees can submit leave requests.");
         }
 
-        // 1. Calculate and validate requested days
-        int requestedDays = leaveCalculationService.calculateRequestedDays(form.getStartDate(), form.getEndDate());
+        // 1. Fetch policy for this leave type (if configured) to enforce policy rules
+        LeavePolicy policy = leavePolicyRepository != null
+                ? leavePolicyRepository.findByLeaveType(form.getLeaveType()).orElse(null)
+                : null;
+        boolean excludeWeekends = (policy != null && policy.isActive()) && policy.isExcludeWeekends();
+        boolean excludeHolidays = (policy != null && policy.isActive()) && policy.isExcludeHolidays();
+
+        int requestedDays = excludeHolidays
+                ? leaveCalculationService.calculateDays(form.getStartDate(), form.getEndDate(), excludeWeekends, true)
+                : leaveCalculationService.calculateDays(form.getStartDate(), form.getEndDate(), excludeWeekends);
         if (requestedDays <= 0) {
-            throw new InvalidLeaveRequestException("Requested leave days must be at least 1 day.");
+            throw new InvalidLeaveRequestException((excludeWeekends || excludeHolidays)
+                    ? "Requested leave duration results in 0 working days (dates span only non-working weekend or holiday days under active policy)."
+                    : "Requested leave days must be at least 1 day.");
+        }
+
+        // Validate policy maximum consecutive days limit (if configured)
+        if (policy != null && policy.isActive() && policy.getMaxConsecutiveDays() != null
+                && requestedDays > policy.getMaxConsecutiveDays()) {
+            throw new InvalidLeaveRequestException(String.format(
+                    "Requested duration (%d days) exceeds maximum policy limit of %d consecutive days for %s.",
+                    requestedDays, policy.getMaxConsecutiveDays(), form.getLeaveType().getDisplayName()));
         }
 
         // 2. Check for overlapping PENDING or APPROVED requests for this employee
@@ -82,15 +105,13 @@ public class LeaveService {
                 employee.getId(),
                 form.getStartDate(),
                 form.getEndDate(),
-                Arrays.asList(LeaveRequestStatus.PENDING, LeaveRequestStatus.APPROVED)
-        );
+                Arrays.asList(LeaveRequestStatus.PENDING, LeaveRequestStatus.APPROVED));
 
         if (!overlapping.isEmpty()) {
             LeaveRequest clash = overlapping.get(0);
             throw new OverlappingLeaveRequestException(String.format(
                     "You already have a %s leave request from %s to %s that overlaps with these dates.",
-                    clash.getStatus(), clash.getStartDate(), clash.getEndDate()
-            ));
+                    clash.getStatus(), clash.getStartDate(), clash.getEndDate()));
         }
 
         // 3. Verify employee has an active balance record for the selected leave type
@@ -102,8 +123,7 @@ public class LeaveService {
         if (balance.getRemainingDays() <= 0) {
             throw new InsufficientLeaveBalanceException(String.format(
                     "You have 0 remaining days for %s. Current balance cannot accommodate new requests.",
-                    form.getLeaveType().getDisplayName()
-            ));
+                    form.getLeaveType().getDisplayName()));
         }
 
         // 4. Save and return PENDING request
@@ -113,8 +133,7 @@ public class LeaveService {
                 form.getStartDate(),
                 form.getEndDate(),
                 requestedDays,
-                form.getReason().trim()
-        );
+                form.getReason().trim());
 
         LeaveRequest saved = leaveRequestRepository.save(request);
 
@@ -128,8 +147,7 @@ public class LeaveService {
                     saved.getId(),
                     String.format("Submitted %s request #%d for %d days (%s to %s)",
                             form.getLeaveType().getDisplayName(), saved.getId(), requestedDays,
-                            form.getStartDate(), form.getEndDate())
-            );
+                            form.getStartDate(), form.getEndDate()));
         }
 
         // 6. Notify Managers
@@ -141,8 +159,7 @@ public class LeaveService {
                         "New Leave Request Pending",
                         String.format("%s submitted a %s request for %d days.",
                                 employee.getFullName(), form.getLeaveType().getDisplayName(), requestedDays),
-                        "/manager/requests/" + saved.getId() + "/review"
-                );
+                        "/manager/requests/" + saved.getId() + "/review");
             }
         }
 
@@ -150,15 +167,17 @@ public class LeaveService {
     }
 
     /**
-     * Approves a pending leave request transactionally, deducting days from the employee's balance.
+     * Approves a pending leave request transactionally, deducting days from the
+     * employee's balance.
      */
     @Transactional
     public LeaveRequest approveRequest(Long requestId, Long managerId, String managerComment) {
         User manager = userRepository.findById(managerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Manager not found with ID: " + managerId));
 
-        if (manager.getRole() != Role.ROLE_MANAGER) {
-            throw new AccessDeniedException("Only managers are authorized to approve leave requests.");
+        if (manager.getRole() != Role.ROLE_MANAGER && manager.getRole() != Role.ROLE_ADMIN) {
+            throw new AccessDeniedException(
+                    "Only managers or HR administrators are authorized to approve leave requests.");
         }
 
         LeaveRequest request = leaveRequestRepository.findByIdWithDetails(requestId)
@@ -168,22 +187,20 @@ public class LeaveService {
         if (request.getStatus() != LeaveRequestStatus.PENDING) {
             throw new InvalidStateTransitionException(String.format(
                     "Request #%d has already been processed (Current status: %s). Duplicate approval rejected.",
-                    requestId, request.getStatus()
-            ));
+                    requestId, request.getStatus()));
         }
 
         // Pessimistic write lock on balance record to prevent concurrent double-spend
         LeaveBalance balance = leaveBalanceRepository.findWithLockByUserIdAndLeaveType(
                 request.getEmployee().getId(),
-                request.getLeaveType()
-        ).orElseThrow(() -> new ResourceNotFoundException("Leave balance record not found for employee."));
+                request.getLeaveType())
+                .orElseThrow(() -> new ResourceNotFoundException("Leave balance record not found for employee."));
 
         // Validate sufficient balance
         if (balance.getRemainingDays() < request.getDaysRequested()) {
             throw new InsufficientLeaveBalanceException(String.format(
                     "Cannot approve request: Insufficient balance. Available: %d days, Requested: %d days.",
-                    balance.getRemainingDays(), request.getDaysRequested()
-            ));
+                    balance.getRemainingDays(), request.getDaysRequested()));
         }
 
         // Deduct balance
@@ -210,8 +227,7 @@ public class LeaveService {
                     "LEAVE_REQUEST",
                     saved.getId(),
                     String.format("Approved request #%d for %s (%d days)",
-                            saved.getId(), saved.getEmployee().getFullName(), saved.getDaysRequested())
-            );
+                            saved.getId(), saved.getEmployee().getFullName(), saved.getDaysRequested()));
 
             auditService.recordEvent(
                     manager.getEmail(),
@@ -221,8 +237,7 @@ public class LeaveService {
                     balance.getId(),
                     String.format("Deducted %d days from %s balance. Used: %d -> %d, Remaining: %d",
                             saved.getDaysRequested(), saved.getLeaveType().getDisplayName(),
-                            oldUsed, balance.getUsedDays(), balance.getRemainingDays())
-            );
+                            oldUsed, balance.getUsedDays(), balance.getRemainingDays()));
         }
 
         // In-App Notification to Employee
@@ -233,8 +248,7 @@ public class LeaveService {
                     String.format("Your %s request #%d (%d days) has been approved by %s.",
                             saved.getLeaveType().getDisplayName(), saved.getId(),
                             saved.getDaysRequested(), manager.getFullName()),
-                    "/employee/requests/" + saved.getId()
-            );
+                    "/leave-requests/" + saved.getId());
         }
 
         return saved;
@@ -248,8 +262,9 @@ public class LeaveService {
         User manager = userRepository.findById(managerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Manager not found with ID: " + managerId));
 
-        if (manager.getRole() != Role.ROLE_MANAGER) {
-            throw new AccessDeniedException("Only managers are authorized to reject leave requests.");
+        if (manager.getRole() != Role.ROLE_MANAGER && manager.getRole() != Role.ROLE_ADMIN) {
+            throw new AccessDeniedException(
+                    "Only managers or HR administrators are authorized to reject leave requests.");
         }
 
         LeaveRequest request = leaveRequestRepository.findByIdWithDetails(requestId)
@@ -259,8 +274,7 @@ public class LeaveService {
         if (request.getStatus() != LeaveRequestStatus.PENDING) {
             throw new InvalidStateTransitionException(String.format(
                     "Request #%d has already been processed (Current status: %s). Duplicate rejection rejected.",
-                    requestId, request.getStatus()
-            ));
+                    requestId, request.getStatus()));
         }
 
         // Update request state to REJECTED (zero balance deduction)
@@ -283,8 +297,7 @@ public class LeaveService {
                     saved.getId(),
                     String.format("Rejected request #%d for %s. Reason: %s",
                             saved.getId(), saved.getEmployee().getFullName(),
-                            managerComment != null && !managerComment.isBlank() ? managerComment : "No comment")
-            );
+                            managerComment != null && !managerComment.isBlank() ? managerComment : "No comment"));
         }
 
         // In-App Notification to Employee
@@ -294,8 +307,7 @@ public class LeaveService {
                     "Leave Request Rejected",
                     String.format("Your %s request #%d was rejected by %s.",
                             saved.getLeaveType().getDisplayName(), saved.getId(), manager.getFullName()),
-                    "/employee/requests/" + saved.getId()
-            );
+                    "/leave-requests/" + saved.getId());
         }
 
         return saved;
@@ -304,9 +316,10 @@ public class LeaveService {
     /**
      * Cancels a leave request (PENDING or APPROVED) according to documented policy.
      * Policy:
-     * - PENDING requests can be cancelled by the owner anytime (0 balance adjustment).
+     * - PENDING requests can be cancelled by the owner anytime (0 balance
+     * adjustment).
      * - APPROVED requests can be cancelled ONLY if startDate is in the future.
-     *   The deducted days are transactionally restored to the balance.
+     * The deducted days are transactionally restored to the balance.
      */
     @Transactional
     public LeaveRequest cancelRequest(Long requestId, Long currentUserId, String reason, boolean isManager) {
@@ -335,7 +348,7 @@ public class LeaveService {
             if (!request.getStartDate().isAfter(today)) {
                 throw new InvalidStateTransitionException(
                         "Cannot cancel approved leave that has already commenced or concluded (Start date: "
-                        + request.getStartDate() + "). Please contact HR.");
+                                + request.getStartDate() + "). Please contact HR.");
             }
 
             // Restore balance
@@ -356,8 +369,7 @@ public class LeaveService {
                         balance.getId(),
                         String.format("Restored %d days to %s balance due to request #%d cancellation. Used: %d -> %d",
                                 request.getDaysRequested(), request.getLeaveType().getDisplayName(),
-                                request.getId(), oldUsed, balance.getUsedDays())
-                );
+                                request.getId(), oldUsed, balance.getUsedDays()));
             }
         }
 
@@ -381,8 +393,7 @@ public class LeaveService {
                     saved.getId(),
                     String.format("Cancelled request #%d by %s. Reason: %s",
                             saved.getId(), actor.getFullName(),
-                            reason != null && !reason.isBlank() ? reason : "Self-service cancellation")
-            );
+                            reason != null && !reason.isBlank() ? reason : "Self-service cancellation"));
         }
 
         // Notify relevant party
@@ -393,8 +404,7 @@ public class LeaveService {
                         "Leave Request Cancelled by Manager",
                         String.format("Your leave request #%d was cancelled by manager %s.",
                                 saved.getId(), actor.getFullName()),
-                        "/employee/requests/" + saved.getId()
-                );
+                        "/leave-requests/" + saved.getId());
             } else {
                 List<User> managers = userRepository.findByRole(Role.ROLE_MANAGER);
                 for (User mgr : managers) {
@@ -404,8 +414,7 @@ public class LeaveService {
                             String.format("%s cancelled request #%d (%s, %d days).",
                                     actor.getFullName(), saved.getId(),
                                     saved.getLeaveType().getDisplayName(), saved.getDaysRequested()),
-                            "/employee/requests/" + saved.getId()
-                    );
+                            "/leave-requests/" + saved.getId());
                 }
             }
         }
@@ -417,7 +426,8 @@ public class LeaveService {
      * Search and filter leave requests with server-side pagination.
      */
     @Transactional(readOnly = true)
-    public Page<LeaveRequest> searchRequests(LeaveRequestSearchCriteria criteria, Long employeeIdScope, Pageable pageable) {
+    public Page<LeaveRequest> searchRequests(LeaveRequestSearchCriteria criteria, Long employeeIdScope,
+            Pageable pageable) {
         Specification<LeaveRequest> spec = LeaveRequestSpecifications.withCriteria(criteria, employeeIdScope);
         return leaveRequestRepository.findAll(spec, pageable);
     }
@@ -497,5 +507,38 @@ public class LeaveService {
     public LeaveBalance getEmployeeBalance(Long employeeId, com.example.leaveflow.entity.LeaveType leaveType) {
         return leaveBalanceRepository.findByUserIdAndLeaveType(employeeId, leaveType)
                 .orElse(null);
+    }
+
+    /**
+     * Finds overlapping approved leaves for teammates in the same department to
+     * warn manager of staffing risk.
+     */
+    @Transactional(readOnly = true)
+    public List<LeaveRequest> getTeamAbsenceConflicts(String department, LocalDate startDate, LocalDate endDate,
+            Long excludeRequestId) {
+        if (department == null || department.isBlank() || startDate == null || endDate == null) {
+            return java.util.Collections.emptyList();
+        }
+        return leaveRequestRepository.findDepartmentAbsenceConflicts(department, startDate, endDate, excludeRequestId);
+    }
+
+    /**
+     * Retrieves pending leave requests scoped to a manager's direct reports or
+     * department.
+     */
+    @Transactional(readOnly = true)
+    public List<LeaveRequest> getTeamPendingRequests(Long managerId, String department) {
+        if (managerId == null && (department == null || department.isBlank())) {
+            return getPendingRequests();
+        }
+        return leaveRequestRepository.findTeamPendingRequests(managerId, department, LeaveRequestStatus.PENDING);
+    }
+
+    /**
+     * Retrieves all leave requests sorted by creation date descending.
+     */
+    @Transactional(readOnly = true)
+    public List<LeaveRequest> getAllRequests() {
+        return leaveRequestRepository.findAllWithDetails();
     }
 }

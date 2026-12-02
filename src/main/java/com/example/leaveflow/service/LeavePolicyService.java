@@ -35,6 +35,12 @@ public class LeavePolicyService {
     }
 
     @Transactional(readOnly = true)
+    public LeavePolicy getPolicyById(Long id) {
+        return leavePolicyRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Policy not configured with ID: " + id));
+    }
+
+    @Transactional(readOnly = true)
     public LeavePolicy getPolicy(LeaveType leaveType) {
         return leavePolicyRepository.findByLeaveType(leaveType)
                 .orElseThrow(() -> new ResourceNotFoundException("Policy not configured for: " + leaveType));
@@ -44,28 +50,38 @@ public class LeavePolicyService {
     public LeavePolicy updatePolicy(LeaveType leaveType, Integer defaultDays, boolean excludeWeekends,
                                     Integer maxConsecutiveDays, String description, boolean active,
                                     String actorEmail, String actorRole) {
+        return updatePolicy(leaveType, defaultDays, excludeWeekends, false, maxConsecutiveDays, description, active, actorEmail, actorRole);
+    }
+
+    @Transactional
+    public LeavePolicy updatePolicy(LeaveType leaveType, Integer defaultDays, boolean excludeWeekends,
+                                    boolean excludeHolidays, Integer maxConsecutiveDays, String description,
+                                    boolean active, String actorEmail, String actorRole) {
         LeavePolicy policy = leavePolicyRepository.findByLeaveType(leaveType)
-                .orElseGet(() -> new LeavePolicy(leaveType, defaultDays, excludeWeekends, maxConsecutiveDays, description, active));
+                .orElseGet(() -> new LeavePolicy(leaveType, defaultDays, excludeWeekends, excludeHolidays, maxConsecutiveDays, description, active));
 
         policy.setDefaultAllocatedDays(defaultDays);
         policy.setExcludeWeekends(excludeWeekends);
+        policy.setExcludeHolidays(excludeHolidays);
         policy.setMaxConsecutiveDays(maxConsecutiveDays);
         policy.setDescription(description);
         policy.setActive(active);
 
         LeavePolicy saved = leavePolicyRepository.save(policy);
 
-        auditService.recordEvent(
-                actorEmail,
-                actorRole,
-                AuditEventAction.POLICY_UPDATED,
-                "LEAVE_POLICY",
-                saved.getId(),
-                String.format("Updated policy for %s: allocatedDays=%d, excludeWeekends=%b, active=%b",
-                        leaveType, defaultDays, excludeWeekends, active)
-        );
+        if (auditService != null) {
+            auditService.recordEvent(
+                    actorEmail,
+                    actorRole,
+                    AuditEventAction.POLICY_UPDATED,
+                    "LEAVE_POLICY",
+                    saved.getId(),
+                    String.format("Updated policy for %s: allocatedDays=%d, excludeWeekends=%b, excludeHolidays=%b, active=%b",
+                            leaveType, defaultDays, excludeWeekends, excludeHolidays, active)
+            );
+        }
 
-        log.info("Policy updated for {}: allocatedDays={}, excludeWeekends={}", leaveType, defaultDays, excludeWeekends);
+        log.info("Policy updated for {}: allocatedDays={}, excludeWeekends={}, excludeHolidays={}", leaveType, defaultDays, excludeWeekends, excludeHolidays);
         return saved;
     }
 }
